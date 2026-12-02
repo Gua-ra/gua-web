@@ -11,7 +11,7 @@ import classNames from "classnames";
 
 import { _t } from "../../languageHandler";
 import EmojiPicker from "../../components/views/emojipicker/EmojiPicker";
-import { type GifProvider } from "./klipy";
+import { gifProvider as bundledGifProvider, type GifProvider } from "./klipy";
 import { type ExpressionTarget } from "./senders";
 import { StickersTab } from "./StickersTab";
 import { GifsTab } from "./GifsTab";
@@ -21,10 +21,10 @@ export type ExpressionTab = "emoji" | "gif" | "stickers";
 const TABS: ExpressionTab[] = ["emoji", "gif", "stickers"];
 const LAST_TAB_KEY = "mx_gua_expressions_last_tab";
 
-function lastTab(): ExpressionTab {
+function lastTab(tabs: ExpressionTab[]): ExpressionTab {
     try {
         const stored = window.localStorage.getItem(LAST_TAB_KEY);
-        return TABS.find((tab) => tab === stored) ?? "stickers";
+        return tabs.find((tab) => tab === stored) ?? "stickers";
     } catch {
         return "stickers";
     }
@@ -62,6 +62,7 @@ interface Props {
 /**
  * Emoji, GIF and Stickers in one panel, as on Android: the web has no system keyboard to offer emoji.
  * Its tiles always load, whatever the media previews setting, because the user is choosing them.
+ * The GIF tab only exists while the provider is available, so a build without one never shows it or calls it.
  */
 export function ExpressionPanel({
     room,
@@ -69,9 +70,11 @@ export function ExpressionPanel({
     addEmoji,
     onFinished,
     onCreateSticker,
-    gifProvider,
+    gifProvider = bundledGifProvider(),
 }: Props): JSX.Element {
-    const [tab, setTab] = useState<ExpressionTab>(lastTab);
+    const tabs = gifProvider.isAvailable ? TABS : TABS.filter((name) => name !== "gif");
+    const [tab, setTab] = useState<ExpressionTab>(() => lastTab(tabs));
+    const selectedTab = tabs.includes(tab) ? tab : "stickers";
 
     const select = (next: ExpressionTab): void => {
         setTab(next);
@@ -79,7 +82,7 @@ export function ExpressionPanel({
     };
 
     let content: JSX.Element;
-    switch (tab) {
+    switch (selectedTab) {
         case "emoji":
             content = <EmojiPicker onChoose={addEmoji} onFinished={onFinished} />;
             break;
@@ -105,16 +108,16 @@ export function ExpressionPanel({
             }}
         >
             <div className="mx_GuaExpressionPanel_tabs" role="tablist">
-                {TABS.map((name) => (
+                {tabs.map((name) => (
                     <button
                         key={name}
                         type="button"
                         role="tab"
                         id={`mx_GuaExpressionPanel_tab_${name}`}
-                        aria-selected={tab === name}
+                        aria-selected={selectedTab === name}
                         aria-controls="mx_GuaExpressionPanel_content"
                         className={classNames("mx_GuaExpressionPanel_tab", {
-                            mx_GuaExpressionPanel_tab_selected: tab === name,
+                            mx_GuaExpressionPanel_tab_selected: selectedTab === name,
                         })}
                         onClick={() => select(name)}
                     >
@@ -125,7 +128,7 @@ export function ExpressionPanel({
             <div
                 id="mx_GuaExpressionPanel_content"
                 role="tabpanel"
-                aria-labelledby={`mx_GuaExpressionPanel_tab_${tab}`}
+                aria-labelledby={`mx_GuaExpressionPanel_tab_${selectedTab}`}
                 className="mx_GuaExpressionPanel_content"
             >
                 {content}

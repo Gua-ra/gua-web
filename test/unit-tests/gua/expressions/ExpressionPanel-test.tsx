@@ -145,16 +145,45 @@ describe("ExpressionPanel", () => {
     describe("GIF tab", () => {
         beforeEach(() => localStorage.setItem("mx_gua_expressions_last_tab", "gif"));
 
-        it("says GIFs are unavailable without a key, and nothing else", () => {
-            renderPanel(provider({ isAvailable: false }));
-            expect(screen.getByText("GIFs aren't available in this version")).toBeInTheDocument();
-            expect(screen.queryByPlaceholderText("Search KLIPY")).toBeNull();
+        it("has no GIF tab and asks the provider nothing when it is unavailable", () => {
+            const gifs = provider({ isAvailable: false });
+            renderPanel(gifs);
+            expect(screen.queryByRole("tab", { name: "GIF" })).toBeNull();
+            expect(screen.getByRole("tab", { name: "Stickers" })).toHaveAttribute("aria-selected", "true");
+            expect(gifs.trending).not.toHaveBeenCalled();
+            expect(gifs.search).not.toHaveBeenCalled();
+            expect(gifs.items).not.toHaveBeenCalled();
         });
 
         it("starts on Trending", async () => {
             renderPanel();
             expect(await screen.findByRole("button", { name: "GIF, GIF trending" })).toBeInTheDocument();
             expect(screen.getByRole("button", { name: "Trending" })).toHaveAttribute("aria-pressed", "true");
+        });
+
+        it("returns to stickers when the provider becomes unavailable", async () => {
+            const gifs = provider();
+            const panel = renderPanel(gifs);
+            await screen.findByRole("button", { name: "GIF, GIF trending" });
+
+            Object.defineProperty(gifs, "isAvailable", { value: false });
+            panel.rerender(
+                <MatrixClientContext.Provider value={client}>
+                    <ExpressionPanel
+                        room={room}
+                        target={{ roomId: room.roomId }}
+                        addEmoji={jest.fn()}
+                        onFinished={onFinished}
+                        onCreateSticker={onCreateSticker}
+                        gifProvider={gifs}
+                    />
+                </MatrixClientContext.Provider>,
+            );
+
+            expect(screen.queryByRole("tab", { name: "GIF" })).toBeNull();
+            expect(screen.getByRole("tab", { name: "Stickers" })).toHaveAttribute("aria-selected", "true");
+            expect(screen.queryByPlaceholderText("Search KLIPY")).toBeNull();
+            expect(screen.getByRole("button", { name: "Create sticker" })).toBeInTheDocument();
         });
 
         it("searches 300 ms after typing stops, once", async () => {
