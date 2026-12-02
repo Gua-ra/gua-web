@@ -166,7 +166,7 @@ describe("ExpressionPanel", () => {
             const panel = renderPanel(gifs);
             await screen.findByRole("button", { name: "GIF, GIF trending" });
 
-            gifs.isAvailable = false;
+            Object.defineProperty(gifs, "isAvailable", { value: false });
             panel.rerender(
                 <MatrixClientContext.Provider value={client}>
                     <ExpressionPanel
