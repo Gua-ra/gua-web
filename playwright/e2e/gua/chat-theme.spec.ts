@@ -198,7 +198,7 @@ test.describe("Chat themes", () => {
         await bobPage.context().close();
     });
 
-    test("draws the fallback of a restricted photo in a build without it", async ({ page, app }) => {
+    test("draws the fallback of a restricted photo in a build without it", async ({ page, app, user }) => {
         test.skip(OFFICIAL_BUILD, "this build has the licensed artwork");
         const roomId = await app.client.createRoom({ name: "Licensed" });
         await app.client.sendStateEvent(roomId, THEME_EVENT, SMILING, "");
@@ -226,6 +226,7 @@ test.describe("Chat themes", () => {
         browser,
         homeserver,
         request,
+        user,
     }) => {
         test.skip(!OFFICIAL_BUILD, "this build has no licensed artwork");
         const bob = await homeserver.registerUser(`bob_${Date.now()}`, "bob-password", "Bob");
