@@ -121,7 +121,7 @@ export function wallpaperName(requested: Wallpaper): string {
 }
 
 export function photoCreditText(credit: PhotoCredit): string {
-    return _t("gua|chat_theme|photo_credit", { author: credit.author });
+    return credit.text ?? _t("gua|chat_theme|photo_credit", { author: credit.author });
 }
 
 /** Creative Commons licence names stay untranslated. */
@@ -130,10 +130,9 @@ export function photoLicenceName(licence: PhotoLicence): string {
 }
 
 export function photoCreditWithLicence(credit: PhotoCredit): string {
-    return _t("gua|chat_theme|photo_credit_licence", {
-        author: credit.author,
-        licence: photoLicenceName(credit.licence),
-    });
+    const licence = photoLicenceName(credit.licence);
+    if (credit.text) return `${credit.text} · ${licence}`;
+    return _t("gua|chat_theme|photo_credit_licence", { author: credit.author, licence });
 }
 
 export function bubbleName(theme: ChatTheme, dark: boolean): string {

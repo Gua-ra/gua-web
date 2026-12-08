@@ -25,6 +25,8 @@ export type PhotoLicence = keyof typeof PHOTO_LICENCE_URLS;
 /** Must match the credit in `res/img/gua/wallpapers/manifest.json`. */
 export interface PhotoCredit {
     readonly author: string;
+    /** A credit its licence words exactly, shown as is in every language in place of the translated "Photo: author". */
+    readonly text?: string;
     readonly licence: PhotoLicence;
     readonly sourceUrl?: string;
 }
@@ -292,7 +294,7 @@ export const ARTWORKS = [
         bubbleDark: "purple",
         anchor: { x: 0.38, y: 0.32 },
         fallback: "mint",
-        credit: { author: "Gabriel Bonfa", licence: "All rights reserved" },
+        credit: { author: "Gabriel Bonfa", text: "Foto: Gabriel Bonfa", licence: "All rights reserved" },
         restricted: true,
     },
     {

@@ -243,10 +243,10 @@ test.describe("Chat themes", () => {
 
         const dialog = await app.settings.openRoomSettings("Chat theme");
         await expect(dialog.getByRole("button", { name: "Wallpaper: Smiling Maned Wolf" })).toBeVisible();
-        await expect(dialog.getByRole("radio", { name: "Smiling Maned Wolf, Photo: Gabriel Bonfa" })).toBeChecked();
-        await dialog.getByRole("button", { name: "Photo: Gabriel Bonfa · All rights reserved" }).click();
+        await expect(dialog.getByRole("radio", { name: "Smiling Maned Wolf, Foto: Gabriel Bonfa" })).toBeChecked();
+        await dialog.getByRole("button", { name: "Foto: Gabriel Bonfa · All rights reserved" }).click();
         const credit = dialog.getByRole("listitem").filter({ hasText: "Smiling Maned Wolf" });
-        await expect(credit).toContainText("Photo: Gabriel Bonfa");
+        await expect(credit).toContainText("Foto: Gabriel Bonfa");
         await expect(credit.getByRole("link", { name: "All rights reserved" })).toHaveAttribute(
             "href",
             "https://github.com/Gua-ra/gua-android/blob/develop/tools/wallpapers/licenses/LicenseRef-Gabriel-Bonfa-Photo.txt",

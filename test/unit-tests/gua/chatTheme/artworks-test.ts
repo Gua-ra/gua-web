@@ -81,6 +81,7 @@ describe("artworks", () => {
                 credit
                     ? {
                           author: credit.author,
+                          text: credit.text,
                           licence: credit.licence,
                           licence_url: PHOTO_LICENCE_URLS[credit.licence],
                           source_url: credit.sourceUrl ?? null,
@@ -215,21 +216,18 @@ describe("artworks", () => {
     it("credit Smiling Maned Wolf in the words its licence requires", () => {
         expect(getArtwork("photo-maned-wolf-smiling").credit).toEqual({
             author: "Gabriel Bonfa",
+            text: "Foto: Gabriel Bonfa",
             licence: "All rights reserved",
         });
-        const credit = (strings: object): unknown =>
-            (lookup("gua|chat_theme|photo_credit", strings) as string).replace("%(author)s", "Gabriel Bonfa");
-        expect(credit(en)).toBe("Photo: Gabriel Bonfa");
-        expect(credit(ptBR)).toBe("Foto: Gabriel Bonfa");
+        expect(ARTWORKS.filter((a: Artwork) => a.credit?.text).map((a) => a.id)).toEqual([SMILING]);
         for (const strings of [en, ptBR, es, fr]) {
             expect(lookup("gua|chat_theme|photo_licence_all_rights_reserved", strings)).toEqual(expect.any(String));
             expect(lookup(ARTWORK_NAMES["photo-maned-wolf-smiling"], strings)).toEqual(expect.any(String));
         }
-        const notice = fs.readFileSync(path.join(WALLPAPERS, "licenses/LicenseRef-Gabriel-Bonfa-Photo.txt"), "utf8");
-        expect(notice).toContain('Credit: "Foto: Gabriel Bonfa"');
-        expect(notice).toContain(
-            "Anyone distributing a modified version of this software must remove or replace this photo.",
-        );
+        const notice = path.join(WALLPAPERS, "licenses/LicenseRef-Gabriel-Bonfa-Photo.txt");
+        expect(fs.readFileSync(notice, "utf8")).toContain('Credit: "Foto: Gabriel Bonfa"');
+        // The same bytes as the notice in gua-android and gua-ios.
+        expect(sha256(notice)).toBe("b10656a8fe7bdf121c7bbada0d29d782ef5dc92c89ca3afba980c0215c204248");
     });
 
     it("fall back to one of the presets every build knows", () => {

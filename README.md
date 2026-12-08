@@ -144,7 +144,8 @@ Smiling Maned Wolf (`photo-maned-wolf-smiling.webp`) is licensed to Gua for its 
 so it is not in this repository. An official build adds it from Gua's private asset store by running
 `node scripts/gua/licensed-assets/stage.mjs --require` with `GUA_LICENSED_ASSETS_DIR` set to the store
 before building. Other builds leave it out: its tile and credit are hidden, and a chat that uses it
-shows its fallback color. Another licensed artwork needs `restricted` in the manifest and in
+shows its fallback color. Its credit reads "Foto: Gabriel Bonfa" in every language, as its licence
+asks. Another licensed artwork needs `restricted` in the manifest and in
 `src/gua/chatTheme/model/artworks.ts`, and its still in the store, where
 `scripts/gua/sync-wallpapers.mjs --licensed <store>` adds its thumbnail and records the thumbnail's
 sha256 in `res/img/gua/wallpapers/licensed-thumbnails.json`.
