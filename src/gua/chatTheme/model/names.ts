@@ -10,7 +10,7 @@ import { type ArtworkId, type PhotoCredit, type PhotoLicence } from "./artworks"
 import { type BubbleId } from "./bubbles";
 import { type GallerySectionId } from "./gallery";
 import { type PresetId } from "./presets";
-import { type ChatTheme, isStock, shownBubble, type Wallpaper } from "./types";
+import { availableWallpaper, type ChatTheme, isStock, shownBubble, type Wallpaper } from "./types";
 
 export const BUBBLE_NAMES: Record<BubbleId, TranslationKey> = {
     standard: _td("gua|chat_theme|bubble|standard"),
@@ -105,7 +105,9 @@ export const SECTION_NAMES: Record<GallerySectionId, TranslationKey> = {
     gradients: _td("gua|chat_theme|section|gradients"),
 };
 
-export function wallpaperName(wallpaper: Wallpaper): string {
+/** An artwork this build lacks is named after the preset it draws instead. */
+export function wallpaperName(requested: Wallpaper): string {
+    const wallpaper = availableWallpaper(requested);
     switch (wallpaper.kind) {
         case "none":
             return _t("gua|chat_theme|no_wallpaper");

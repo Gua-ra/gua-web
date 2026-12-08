@@ -5,6 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
+import { type Artwork, getArtwork } from "../../../../src/gua/chatTheme/model/artworks";
 import { THEME_GALLERY, WALLPAPER_GALLERY } from "../../../../src/gua/chatTheme/model/gallery";
 import { artworkTheme, makeTheme, presetTheme, type Wallpaper } from "../../../../src/gua/chatTheme/model/types";
 
@@ -91,6 +92,11 @@ describe("chat theme gallery", () => {
         );
     });
 
+    it("never features a restricted artwork, which other builds lack", () => {
+        const featured = section("featured").flatMap((w) => (w.kind === "art" ? [getArtwork(w.art)] : []));
+        expect(featured.filter((a: Artwork) => a.restricted)).toEqual([]);
+    });
+
     it("holds the photos in catalog order with their paired bubbles", () => {
         expect(ids(section("photos"))).toEqual([
             "photo-lencois-lagoon",
@@ -100,7 +106,6 @@ describe("chat theme gallery", () => {
             "photo-araucaria",
             "photo-maned-wolf",
             "photo-maned-wolf-standing",
-            "photo-maned-wolf-smiling",
             "photo-yukon-trail",
             "photo-yukon-sun",
             "photo-yukon-forest",

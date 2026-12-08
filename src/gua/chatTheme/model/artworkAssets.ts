@@ -113,8 +113,6 @@ import photoManedWolf from "../../../../res/img/gua/wallpapers/photo-maned-wolf.
 import photoManedWolfThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/photo-maned-wolf.webp";
 import photoManedWolfStanding from "../../../../res/img/gua/wallpapers/photo-maned-wolf-standing.webp";
 import photoManedWolfStandingThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/photo-maned-wolf-standing.webp";
-import photoManedWolfSmiling from "../../../../res/img/gua/wallpapers/photo-maned-wolf-smiling.webp";
-import photoManedWolfSmilingThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/photo-maned-wolf-smiling.webp";
 import photoYukonTrail from "../../../../res/img/gua/wallpapers/photo-yukon-trail.webp";
 import photoYukonTrailThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/photo-yukon-trail.webp";
 import photoYukonSun from "../../../../res/img/gua/wallpapers/photo-yukon-sun.webp";
@@ -172,9 +170,10 @@ import paperCutLightThumbnail from "../../../../res/img/gua/wallpapers/thumbnail
 import paperCutDark from "../../../../res/img/gua/wallpapers/paper-cut-dark.webp";
 import paperCutDarkThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/paper-cut-dark.webp";
 import { type ArtworkId } from "./artworks";
+import { LICENSED_STILLS, LICENSED_THUMBNAILS } from "./licensedArtworkAssets";
 
 /** URLs only: a still is fetched when something draws it, never bundled into JavaScript. */
-const STILLS: Record<ArtworkId, { light: string; dark: string }> = {
+const STILLS: Partial<Record<ArtworkId, { light: string; dark: string }>> = {
     "glass-drops": { light: glassDropsLight, dark: glassDropsDark },
     "glass-drops-blue": { light: glassDropsBlueLight, dark: glassDropsBlueDark },
     "molten-pearl": { light: moltenPearlLight, dark: moltenPearlDark },
@@ -205,7 +204,6 @@ const STILLS: Record<ArtworkId, { light: string; dark: string }> = {
     "photo-araucaria": { light: photoAraucaria, dark: photoAraucaria },
     "photo-maned-wolf": { light: photoManedWolf, dark: photoManedWolf },
     "photo-maned-wolf-standing": { light: photoManedWolfStanding, dark: photoManedWolfStanding },
-    "photo-maned-wolf-smiling": { light: photoManedWolfSmiling, dark: photoManedWolfSmiling },
     "photo-yukon-trail": { light: photoYukonTrail, dark: photoYukonTrail },
     "photo-yukon-sun": { light: photoYukonSun, dark: photoYukonSun },
     "photo-yukon-forest": { light: photoYukonForest, dark: photoYukonForest },
@@ -229,7 +227,7 @@ const STILLS: Record<ArtworkId, { light: string; dark: string }> = {
 };
 
 /** 168 by 364 pixels, for gallery tiles and other small samples. */
-const THUMBNAILS: Record<ArtworkId, { light: string; dark: string }> = {
+const THUMBNAILS: Partial<Record<ArtworkId, { light: string; dark: string }>> = {
     "glass-drops": { light: glassDropsLightThumbnail, dark: glassDropsDarkThumbnail },
     "glass-drops-blue": { light: glassDropsBlueLightThumbnail, dark: glassDropsBlueDarkThumbnail },
     "molten-pearl": { light: moltenPearlLightThumbnail, dark: moltenPearlDarkThumbnail },
@@ -260,7 +258,6 @@ const THUMBNAILS: Record<ArtworkId, { light: string; dark: string }> = {
     "photo-araucaria": { light: photoAraucariaThumbnail, dark: photoAraucariaThumbnail },
     "photo-maned-wolf": { light: photoManedWolfThumbnail, dark: photoManedWolfThumbnail },
     "photo-maned-wolf-standing": { light: photoManedWolfStandingThumbnail, dark: photoManedWolfStandingThumbnail },
-    "photo-maned-wolf-smiling": { light: photoManedWolfSmilingThumbnail, dark: photoManedWolfSmilingThumbnail },
     "photo-yukon-trail": { light: photoYukonTrailThumbnail, dark: photoYukonTrailThumbnail },
     "photo-yukon-sun": { light: photoYukonSunThumbnail, dark: photoYukonSunThumbnail },
     "photo-yukon-forest": { light: photoYukonForestThumbnail, dark: photoYukonForestThumbnail },
@@ -283,10 +280,14 @@ const THUMBNAILS: Record<ArtworkId, { light: string; dark: string }> = {
     "paper-cut": { light: paperCutLightThumbnail, dark: paperCutDarkThumbnail },
 };
 
+/** Only for an artwork that `isArtworkAvailable` accepts. */
 export function stillUrl(id: ArtworkId, dark: boolean): string {
-    return dark ? STILLS[id].dark : STILLS[id].light;
+    const urls = (STILLS[id] ?? LICENSED_STILLS[id])!;
+    return dark ? urls.dark : urls.light;
 }
 
+/** Only for an artwork that `isArtworkAvailable` accepts. */
 export function thumbnailUrl(id: ArtworkId, dark: boolean): string {
-    return dark ? THUMBNAILS[id].dark : THUMBNAILS[id].light;
+    const urls = (THUMBNAILS[id] ?? LICENSED_THUMBNAILS[id])!;
+    return dark ? urls.dark : urls.light;
 }

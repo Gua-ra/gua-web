@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
-import { type ArtworkId, getArtwork, type PhotoCredit } from "./artworks";
+import { type ArtworkId, getArtwork, isArtworkAvailable, type PhotoCredit } from "./artworks";
 import { type BubbleId } from "./bubbles";
 import { type PresetId } from "./presets";
 
@@ -83,8 +83,16 @@ export function artworkTheme(id: ArtworkId): ChatTheme {
     return makeTheme({ kind: "art", art: id }, artwork.bubble, artwork.bubbleDark);
 }
 
+/** An artwork this build lacks draws as its fallback preset, as builds that do not know it do. */
+export function availableWallpaper(wallpaper: Wallpaper): Wallpaper {
+    if (wallpaper.kind !== "art") return wallpaper;
+    const artwork = getArtwork(wallpaper.art);
+    return isArtworkAvailable(artwork) ? wallpaper : { kind: "preset", preset: artwork.fallback };
+}
+
 export function photoCredit(wallpaper: Wallpaper): PhotoCredit | undefined {
-    return wallpaper.kind === "art" ? getArtwork(wallpaper.art).credit : undefined;
+    const shown = availableWallpaper(wallpaper);
+    return shown.kind === "art" ? getArtwork(shown.art).credit : undefined;
 }
 
 export function presetTheme(preset: PresetId, bubble: BubbleId): ChatTheme {

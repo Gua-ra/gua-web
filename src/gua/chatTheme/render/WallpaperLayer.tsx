@@ -12,7 +12,7 @@ import { darkDim, getArtwork, isLive } from "../model/artworks";
 import { stillUrl, thumbnailUrl } from "../model/artworkAssets";
 import { presetBackground } from "../model/presetFill";
 import { isGradient, presetFill } from "../model/presets";
-import { type Wallpaper } from "../model/types";
+import { availableWallpaper, type Wallpaper } from "../model/types";
 import { LiveWallpaperCanvas } from "../live/LiveWallpaperCanvas";
 import { type SendPulse, type WallpaperMotion } from "../live/timing";
 import { type Appearance } from "../state/useAppearance";
@@ -64,7 +64,9 @@ function Scrim({ appearance, dim }: { appearance: Appearance; dim?: number }): J
     return opacity > 0 ? <div className="mx_GuaWallpaper_scrim" style={{ opacity }} /> : null;
 }
 
-function WallpaperFill({ wallpaper, size, appearance, live, thumbnail, small, localPhoto }: FillProps): JSX.Element {
+function WallpaperFill(props: FillProps): JSX.Element {
+    const { size, appearance, live, thumbnail, small, localPhoto } = props;
+    const wallpaper = availableWallpaper(props.wallpaper);
     const { dark } = appearance;
     switch (wallpaper.kind) {
         case "none":

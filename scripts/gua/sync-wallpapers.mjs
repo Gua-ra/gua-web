@@ -9,6 +9,9 @@ Please see LICENSE files in the repository root for full details.
 // Copies the chat wallpapers, live shaders and shared test fixtures from the apps, and bakes the gallery thumbnails.
 // --android-extra adds the artworks another gua-android checkout has and the first one lacks, writing the merged
 // manifest as the apps' own merge does. Every --ios and --ios-extra manifest must be part of that merge.
+// A restricted artwork's still comes from the licensed asset store given by --licensed or GUA_LICENSED_ASSETS_DIR,
+// which also receives its thumbnail, and never enters this repository; only the thumbnail's sha256 does. Without a
+// store it is skipped, and the recorded sha256 stays as it is.
 
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -17,6 +20,8 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
+
+import { THUMBNAIL_HASHES } from "./licensed-assets/restricted.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const WALLPAPERS = path.join(ROOT, "res/img/gua/wallpapers");
@@ -54,12 +59,18 @@ const SHADER_HEADER = [
 ];
 
 function parseArgs(argv) {
-    const args = { check: false, extra: [], iosExtra: [], cwebp: "cwebp" };
+    const args = {
+        check: false,
+        extra: [],
+        iosExtra: [],
+        cwebp: "cwebp",
+        licensed: process.env.GUA_LICENSED_ASSETS_DIR || undefined,
+    };
     for (let i = 0; i < argv.length; i++) {
         if (argv[i] === "--check") args.check = true;
         else if (argv[i] === "--android-extra") args.extra.push(argv[++i]);
         else if (argv[i] === "--ios-extra") args.iosExtra.push(argv[++i]);
-        else if (argv[i] === "--android" || argv[i] === "--ios" || argv[i] === "--cwebp")
+        else if (argv[i] === "--android" || argv[i] === "--ios" || argv[i] === "--cwebp" || argv[i] === "--licensed")
             args[argv[i].slice(2)] = argv[++i];
         else throw new Error(`Unknown argument ${argv[i]}`);
     }
@@ -178,7 +189,7 @@ function assetsModule(artworks) {
     const imports = [];
     const stills = [];
     const thumbnails = [];
-    for (const artwork of artworks) {
+    for (const artwork of artworks.filter((a) => !a.restricted)) {
         for (const file of stillFiles(artwork)) {
             imports.push(`import ${camel(file)} from "../../../../res/img/gua/wallpapers/${file}";`);
             imports.push(
@@ -197,23 +208,28 @@ function assetsModule(artworks) {
         "",
         ...imports,
         'import { type ArtworkId } from "./artworks";',
+        'import { LICENSED_STILLS, LICENSED_THUMBNAILS } from "./licensedArtworkAssets";',
         "",
         "/** URLs only: a still is fetched when something draws it, never bundled into JavaScript. */",
-        "const STILLS: Record<ArtworkId, { light: string; dark: string }> = {",
+        "const STILLS: Partial<Record<ArtworkId, { light: string; dark: string }>> = {",
         ...stills,
         "};",
         "",
         `/** ${THUMBNAIL.width} by ${THUMBNAIL.height} pixels, for gallery tiles and other small samples. */`,
-        "const THUMBNAILS: Record<ArtworkId, { light: string; dark: string }> = {",
+        "const THUMBNAILS: Partial<Record<ArtworkId, { light: string; dark: string }>> = {",
         ...thumbnails,
         "};",
         "",
+        "/** Only for an artwork that `isArtworkAvailable` accepts. */",
         "export function stillUrl(id: ArtworkId, dark: boolean): string {",
-        "    return dark ? STILLS[id].dark : STILLS[id].light;",
+        "    const urls = (STILLS[id] ?? LICENSED_STILLS[id])!;",
+        "    return dark ? urls.dark : urls.light;",
         "}",
         "",
+        "/** Only for an artwork that `isArtworkAvailable` accepts. */",
         "export function thumbnailUrl(id: ArtworkId, dark: boolean): string {",
-        "    return dark ? THUMBNAILS[id].dark : THUMBNAILS[id].light;",
+        "    const urls = (THUMBNAILS[id] ?? LICENSED_THUMBNAILS[id])!;",
+        "    return dark ? urls.dark : urls.light;",
         "}",
         "",
     ].join("\n");
@@ -224,7 +240,7 @@ async function main() {
     if (!args.android) {
         console.error(
             "usage: sync-wallpapers.mjs --android <gua-android checkout> [--android-extra <checkout>]... " +
-                "[--ios <gua-ios checkout>] [--ios-extra <checkout>]... [--cwebp <path>] [--check]",
+                "[--ios <gua-ios checkout>] [--ios-extra <checkout>]... [--licensed <store>] [--cwebp <path>] [--check]",
         );
         process.exit(2);
     }
@@ -233,6 +249,9 @@ async function main() {
     const iosCheckouts = [args.ios, ...args.iosExtra].filter(Boolean).map((checkout) => path.resolve(checkout));
     checkCwebp(args.cwebp);
     const wanted = new Map();
+    /** Thumbnails of restricted artworks, which go to the store. */
+    const licensed = new Map();
+    const licensedHashes = {};
     const problems = [];
 
     const main = readManifest(android);
@@ -250,14 +269,29 @@ async function main() {
 
     for (const { artwork, dir } of artworks) {
         for (const name of stillFiles(artwork)) {
-            const still = path.join(dir, name);
+            if (artwork.restricted && !args.licensed) {
+                console.log(`no licensed asset store; skipping ${name}`);
+                continue;
+            }
+            const store = artwork.restricted && path.resolve(args.licensed, "wallpapers");
+            const still = path.join(store || dir, name);
             const bytes = fs.readFileSync(still);
             if (sha256(bytes) !== artwork.sha256[name]) problems.push(`${name} does not match its sha256`);
-            wanted.set(path.join(WALLPAPERS, name), bytes);
-            wanted.set(path.join(THUMBNAILS, name), thumbnail(args.cwebp, still));
+            if (store) {
+                const small = thumbnail(args.cwebp, still);
+                licensed.set(path.join(store, "thumbnails", name), small);
+                licensedHashes[name] = sha256(small);
+            } else {
+                wanted.set(path.join(WALLPAPERS, name), bytes);
+                wanted.set(path.join(THUMBNAILS, name), thumbnail(args.cwebp, still));
+            }
         }
     }
     wanted.set(ASSETS_MODULE, Buffer.from(assetsModule(manifest.artworks), "utf8"));
+    if (args.licensed) {
+        const hashes = Object.fromEntries(Object.entries(licensedHashes).sort());
+        wanted.set(path.join(ROOT, THUMBNAIL_HASHES), Buffer.from(`${JSON.stringify(hashes, null, 4)}\n`, "utf8"));
+    }
 
     // generate.mjs runs its command line only when executed directly, so importing it is safe.
     const generate = await import(pathToFileURL(path.join(android, "tools/wallpapers/shaders/generate.mjs")).href);
@@ -283,7 +317,9 @@ async function main() {
         ...listFiles(THUMBNAILS),
         ...listFiles(SHADERS).filter((f) => f.endsWith(".frag")),
     ].filter((f) => !wanted.has(f));
-    const changed = [...wanted].filter(([file, bytes]) => !fs.existsSync(file) || !fs.readFileSync(file).equals(bytes));
+    const changed = [...wanted, ...licensed].filter(
+        ([file, bytes]) => !fs.existsSync(file) || !fs.readFileSync(file).equals(bytes),
+    );
 
     if (args.check) {
         for (const [file] of changed) problems.push(`${path.relative(ROOT, file)} is out of date`);

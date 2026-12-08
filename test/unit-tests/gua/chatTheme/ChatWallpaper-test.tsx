@@ -111,6 +111,26 @@ describe("ChatWallpaper", () => {
         expect(container.querySelector(".mx_GuaWallpaper_grain")).not.toBeNull();
     });
 
+    it("draws the fallback preset of an artwork this build lacks, keeping the theme's bubbles", () => {
+        setState("global.gua.room.background", { v: 1, kind: "preset", preset: "mint", bubble: "blue" });
+        const preset = renderWallpaper();
+        const presetFill = preset.container.querySelector(".mx_GuaWallpaper_layer")!.innerHTML;
+        preset.unmount();
+
+        setState("global.gua.room.background", {
+            v: 1,
+            kind: "art",
+            art: "photo-maned-wolf-smiling",
+            bubble: "blue",
+            bubble_dark: "purple",
+            fallback_preset: "mint",
+        });
+        const { container, roomView } = renderWallpaper();
+        expect(container.querySelector(".mx_GuaWallpaper_still")).toBeNull();
+        expect(container.querySelector(".mx_GuaWallpaper_layer")!.innerHTML).toBe(presetFill);
+        expect(roomView().style.getPropertyValue("--gua-bubble-dark")).toBe("#30264D");
+    });
+
     it("dims a built-in photo in dark mode like a user's own photo, over the grain", () => {
         setState("global.gua.room.background", { v: 1, kind: "art", art: "photo-ipe", fallback_preset: "graphite" });
         const light = renderWallpaper();

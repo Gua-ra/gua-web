@@ -7,6 +7,7 @@ Please see LICENSE files in the repository root for full details.
 
 import { type BubbleId } from "./bubbles";
 import { PHOTO_DEFAULT_DIM } from "./constants";
+import { LICENSED_STILLS } from "./licensedArtworkAssets";
 import { type PresetId } from "./presets";
 
 export type ArtworkSection = "live" | "nature" | "photos" | "patterns" | "minimal";
@@ -41,6 +42,8 @@ interface ArtworkDefinition {
     readonly stillTime?: number;
     /** Set exactly for photos, which must show it wherever they are offered. */
     readonly credit?: PhotoCredit;
+    /** Licensed for official builds only. Its files come from the private store, and other builds draw its fallback. */
+    readonly restricted?: true;
 }
 
 /** In gallery order, which must match `res/img/gua/wallpapers/manifest.json`. Ids go on the wire and never change. */
@@ -290,6 +293,7 @@ export const ARTWORKS = [
         anchor: { x: 0.38, y: 0.32 },
         fallback: "mint",
         credit: { author: "Gabriel Bonfa", licence: "All rights reserved" },
+        restricted: true,
     },
     {
         id: "photo-yukon-trail",
@@ -466,8 +470,13 @@ export function darkDim(artwork: Artwork): number | undefined {
     return artwork.credit ? PHOTO_DEFAULT_DIM : undefined;
 }
 
+export function isArtworkAvailable(artwork: Artwork): boolean {
+    return !artwork.restricted || artwork.id in LICENSED_STILLS;
+}
+
+/** Only the artworks this build has. */
 export function artworksIn(section: ArtworkSection): Artwork[] {
-    return ARTWORKS.filter((artwork) => artwork.section === section);
+    return ARTWORKS.filter((artwork) => artwork.section === section && isArtworkAvailable(artwork));
 }
 
 export function photoCredits(): { id: ArtworkId; credit: PhotoCredit }[] {

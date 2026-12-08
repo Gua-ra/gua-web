@@ -10,16 +10,21 @@ import fs from "node:fs";
 import path from "node:path";
 
 import manifest from "../../../../res/img/gua/wallpapers/manifest.json";
+import licensedThumbnails from "../../../../res/img/gua/wallpapers/licensed-thumbnails.json";
 import {
     type Artwork,
     ARTWORKS,
+    artworksIn,
     darkDim,
     getArtwork,
+    isArtworkAvailable,
     isLive,
     PHOTO_LICENCE_URLS,
     type PhotoLicence,
     photoCredits,
 } from "../../../../src/gua/chatTheme/model/artworks";
+import { decodeChatTheme, encodeChatTheme } from "../../../../src/gua/chatTheme/model/codec";
+import { photoCredit } from "../../../../src/gua/chatTheme/model/types";
 import { BUBBLE_IDS } from "../../../../src/gua/chatTheme/model/bubbles";
 import { ARTWORK_NAMES, BUBBLE_NAMES, PRESET_NAMES } from "../../../../src/gua/chatTheme/model/names";
 import { ORIGINAL_TEN, PRESET_IDS } from "../../../../src/gua/chatTheme/model/presets";
@@ -34,6 +39,10 @@ const WALLPAPERS = path.join(ROOT, "res/img/gua/wallpapers");
 const SHADERS = path.join(ROOT, "src/gua/chatTheme/live/shaders");
 
 const sha256 = (file: string): string => createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+
+const SMILING = "photo-maned-wolf-smiling";
+/** Their files live in the private store, never in this repository. */
+const committed = manifest.artworks.filter((a) => !("restricted" in a));
 
 function lookup(key: string, strings: object = en): unknown {
     return key.split("|").reduce<unknown>((node, part) => (node as Record<string, unknown>)?.[part], strings);
@@ -50,6 +59,7 @@ describe("artworks", () => {
                 fallback_preset: a.fallback,
                 bubble: { light: a.bubble, dark: "bubbleDark" in a ? a.bubbleDark : a.bubble },
                 still_time: "stillTime" in a ? a.stillTime : undefined,
+                restricted: "restricted" in a ? a.restricted : undefined,
             })),
         ).toEqual(
             manifest.artworks.map((a) => ({
@@ -60,6 +70,7 @@ describe("artworks", () => {
                 fallback_preset: a.fallback_preset,
                 bubble: a.bubble,
                 still_time: "still_time" in a ? a.still_time : undefined,
+                restricted: "restricted" in a ? a.restricted : undefined,
             })),
         );
     });
@@ -99,9 +110,59 @@ describe("artworks", () => {
             expect(artwork.files.dark).toBe(still ?? `${artwork.id}-dark.webp`);
         }
         expect(photoCredits().map((p) => p.id)).toEqual(
-            ARTWORKS.filter((a) => a.section === "photos").map((a) => a.id),
+            ARTWORKS.filter((a) => a.section === "photos" && a.id !== SMILING).map((a) => a.id),
         );
-        expect(photoCredits()).toHaveLength(20);
+        expect(photoCredits()).toHaveLength(19);
+    });
+
+    it("restrict only Smiling Maned Wolf, whose files stay out of this repository but for their sha256", () => {
+        expect(ARTWORKS.filter((a: Artwork) => a.restricted).map((a) => a.id)).toEqual([SMILING]);
+        const restricted = manifest.artworks.filter((a) => "restricted" in a);
+        for (const artwork of restricted) {
+            for (const file of [artwork.files.light, artwork.files.dark]) {
+                expect(fs.existsSync(path.join(WALLPAPERS, file))).toBe(false);
+                expect(fs.existsSync(path.join(WALLPAPERS, "thumbnails", file))).toBe(false);
+            }
+        }
+        expect(Object.keys(licensedThumbnails)).toEqual([...new Set(restricted.map((a) => a.files.light))]);
+    });
+
+    it("leave out a restricted artwork without the private store, keeping it on the wire", () => {
+        const smiling = getArtwork(SMILING);
+        expect(isArtworkAvailable(smiling)).toBe(false);
+        expect(isArtworkAvailable(getArtwork("photo-maned-wolf-standing"))).toBe(true);
+        expect(artworksIn("photos").map((a) => a.id)).not.toContain(SMILING);
+        expect(photoCredit({ kind: "art", art: SMILING })).toBeUndefined();
+        const content = {
+            art: SMILING,
+            bubble: "blue",
+            bubble_dark: "purple",
+            fallback_preset: "mint",
+            kind: "art",
+            v: 1,
+        };
+        expect(encodeChatTheme(decodeChatTheme(content))).toEqual(content);
+    });
+
+    it("offer a restricted artwork with its credit once its files are staged", async () => {
+        await jest.isolateModulesAsync(async () => {
+            const urls = { light: "smiling.webp", dark: "smiling.webp" };
+            jest.doMock("../../../../src/gua/chatTheme/model/licensedArtworkAssets", () => ({
+                LICENSED_STILLS: { [SMILING]: urls },
+                LICENSED_THUMBNAILS: { [SMILING]: urls },
+            }));
+            const staged = await import("../../../../src/gua/chatTheme/model/artworks");
+            const assets = await import("../../../../src/gua/chatTheme/model/artworkAssets");
+            const types = await import("../../../../src/gua/chatTheme/model/types");
+            expect(staged.isArtworkAvailable(staged.getArtwork(SMILING))).toBe(true);
+            expect(staged.artworksIn("photos").map((a) => a.id)).toContain(SMILING);
+            expect(staged.photoCredits()).toHaveLength(20);
+            expect(types.photoCredit({ kind: "art", art: SMILING })).toEqual(getArtwork(SMILING).credit);
+            expect([assets.stillUrl(SMILING, true), assets.thumbnailUrl(SMILING, false)]).toEqual([
+                "smiling.webp",
+                "smiling.webp",
+            ]);
+        });
     });
 
     it("dim a photo in dark mode like a user's own photo, and no other artwork", () => {
@@ -112,7 +173,7 @@ describe("artworks", () => {
 
     it("ship every still in the manifest unchanged, and nothing else", () => {
         const expected = new Set(["manifest.json", manifest.noise.file]);
-        for (const artwork of manifest.artworks) {
+        for (const artwork of committed) {
             for (const file of [artwork.files.light, artwork.files.dark]) {
                 expected.add(file);
                 expect([file, sha256(path.join(WALLPAPERS, file))]).toEqual([
@@ -122,13 +183,14 @@ describe("artworks", () => {
             }
         }
         expect(sha256(path.join(WALLPAPERS, manifest.noise.file))).toBe(manifest.noise.sha256);
-        expect(new Set(fs.readdirSync(WALLPAPERS))).toEqual(
-            new Set([...expected, "thumbnails", "licenses", "THIRD_PARTY_NOTICES.md"]),
+        // An official build stages the restricted files in `licensed`, which git ignores.
+        expect(new Set(fs.readdirSync(WALLPAPERS).filter((name) => name !== "licensed"))).toEqual(
+            new Set([...expected, "thumbnails", "licenses", "licensed-thumbnails.json", "THIRD_PARTY_NOTICES.md"]),
         );
     });
 
     it("have a thumbnail for every still, and nothing else", () => {
-        const stills = new Set(manifest.artworks.flatMap((a) => [a.files.light, a.files.dark]));
+        const stills = new Set(committed.flatMap((a) => [a.files.light, a.files.dark]));
         expect(fs.readdirSync(path.join(WALLPAPERS, "thumbnails")).sort()).toEqual([...stills].sort());
     });
 
@@ -138,7 +200,7 @@ describe("artworks", () => {
             licence === "All rights reserved"
                 ? "licenses/LicenseRef-Gabriel-Bonfa-Photo.txt"
                 : PHOTO_LICENCE_URLS[licence];
-        for (const { id, credit } of photoCredits()) {
+        for (const { id, credit } of ARTWORKS.flatMap(({ id, credit }: Artwork) => (credit ? [{ id, credit }] : []))) {
             const row = notices.split("\n").find((line) => line.startsWith(`| \`${id}.webp\``));
             expect([id, row]).toEqual([id, expect.stringContaining(`| ${credit.author} `)]);
             expect(row).toContain(`[${credit.licence}](${terms(credit.licence)})`);

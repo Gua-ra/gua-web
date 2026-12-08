@@ -1,6 +1,6 @@
 Smiling Maned Wolf photo wallpaper
 
-Files: res/img/gua/wallpapers/photo-maned-wolf-smiling.webp and its thumbnail res/img/gua/wallpapers/thumbnails/photo-maned-wolf-smiling.webp in gua-web, libraries/matrixui/src/main/assets/wallpapers/photo-maned-wolf-smiling.webp in gua-android and ElementX/Resources/Wallpapers/photo-maned-wolf-smiling.webp in gua-ios.
+Files: photo-maned-wolf-smiling.webp and its web thumbnail, kept in Gua's private licensed asset store and added from there to the official builds of gua-web, gua-android and gua-ios. The public repositories name the photo in their wallpaper manifests but do not contain it.
 
 Copyright 2025 Gabriel Bonfa. All rights reserved.
 
