@@ -148,4 +148,6 @@ shows its fallback color. Its credit reads "Foto: Gabriel Bonfa" in every langua
 asks. Another licensed artwork needs `restricted` in the manifest and in
 `src/gua/chatTheme/model/artworks.ts`, and its still in the store, where
 `scripts/gua/sync-wallpapers.mjs --licensed <store>` adds its thumbnail and records the thumbnail's
-sha256 in `res/img/gua/wallpapers/licensed-thumbnails.json`.
+sha256 in `res/img/gua/wallpapers/licensed-thumbnails.json`. CI fails if a licensed file is committed
+(`scripts/gua/licensed-assets/check-tree.mjs`) or ends up in a webapp built without the store
+(`scripts/gua/licensed-assets/check-webapp.mjs`).

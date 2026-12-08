@@ -73,6 +73,10 @@ jobs:
               run: |
                   yarn build
 
+            # The artifact is public, so it must not hold licensed artwork, source maps included.
+            - name: Check the webapp holds no licensed artwork
+              run: node scripts/gua/licensed-assets/check-webapp.mjs webapp
+
             - name: Upload Artifact
               uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
               with:
