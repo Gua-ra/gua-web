@@ -10,7 +10,7 @@ Please see LICENSE files in the repository root for full details.
 // --android-extra adds the artworks another gua-android checkout has and the first one lacks, writing the merged
 // manifest as the apps' own merge does. Every --ios and --ios-extra manifest must be part of that merge.
 // A restricted artwork's still comes from the licensed asset store given by --licensed or GUA_LICENSED_ASSETS_DIR,
-// which also receives its thumbnail, and never enters this repository; only the thumbnail's sha256 does. Without a
+// which also receives its thumbnail, and never enters the source tree; only the thumbnail's sha256 does. Without a
 // store it is skipped, and the recorded sha256 stays as it is.
 
 import { createHash } from "node:crypto";

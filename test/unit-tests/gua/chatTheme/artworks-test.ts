@@ -41,7 +41,7 @@ const SHADERS = path.join(ROOT, "src/gua/chatTheme/live/shaders");
 const sha256 = (file: string): string => createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 
 const SMILING = "photo-maned-wolf-smiling";
-/** Their files live in the private store, never in this repository. */
+/** Their files live in the private store, never in the source tree. */
 const committed = manifest.artworks.filter((a) => !("restricted" in a));
 
 function lookup(key: string, strings: object = en): unknown {
@@ -116,7 +116,7 @@ describe("artworks", () => {
         expect(photoCredits()).toHaveLength(19);
     });
 
-    it("restrict only Smiling Maned Wolf, whose files stay out of this repository but for their sha256", () => {
+    it("restrict only Smiling Maned Wolf, whose files stay out of the source tree but for their sha256", () => {
         expect(ARTWORKS.filter((a: Artwork) => a.restricted).map((a) => a.id)).toEqual([SMILING]);
         const restricted = manifest.artworks.filter((a) => "restricted" in a);
         for (const artwork of restricted) {
@@ -227,7 +227,7 @@ describe("artworks", () => {
         const notice = path.join(WALLPAPERS, "licenses/LicenseRef-Gabriel-Bonfa-Photo.txt");
         expect(fs.readFileSync(notice, "utf8")).toContain('Credit: "Foto: Gabriel Bonfa"');
         // The same bytes as the notice in gua-android and gua-ios.
-        expect(sha256(notice)).toBe("b10656a8fe7bdf121c7bbada0d29d782ef5dc92c89ca3afba980c0215c204248");
+        expect(sha256(notice)).toBe("4af3f54c9b72958461d9af41f992fef91710bd798e36daece041e5e5c2d188e7");
     });
 
     it("fall back to one of the presets every build knows", () => {
