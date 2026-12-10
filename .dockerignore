@@ -7,6 +7,8 @@ karma-reports/
 .idea/
 .tmp/
 config.json*
+# The private store; the build needs only what scripts/gua/licensed-assets/stage.mjs staged from it
+.licensed-store/
 # Exclude the playwright directory as much as we can as the snapshots are huge and we bind mount it in
 playwright/
 !playwright/docker-entrypoint.sh

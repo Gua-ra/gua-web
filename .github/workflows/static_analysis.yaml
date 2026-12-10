@@ -71,6 +71,25 @@ jobs:
             - name: Fail if i18n changed any file
               run: git diff --exit-code
 
+    licensed_artwork:
+        name: "Licensed artwork guard"
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5
+
+            - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+              with:
+                  node-version: "lts/*"
+
+            - name: Check that no licensed artwork is tracked
+              run: node scripts/gua/licensed-assets/check-tree.mjs
+
+            - name: Test the licensed artwork scripts
+              run: |
+                  node --test scripts/gua/licensed-assets/stage.test.mjs \
+                      scripts/gua/licensed-assets/check-tree.test.mjs \
+                      scripts/gua/licensed-assets/check-webapp.test.mjs
+
     rethemendex_lint:
         name: "Rethemendex Check"
         runs-on: ubuntu-24.04

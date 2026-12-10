@@ -4,6 +4,8 @@ name: CI/CD
 #   - a PR labelled `deploy:dev` builds that branch and rolls it onto dev. Re-add the label to redeploy.
 #   - a merge to gua/main deploys dev and stages prod for approval.
 #   - workflow_dispatch does either by hand.
+# The image is an official build, so it carries the licensed artwork from the private Gua-ra/gua-licensed-assets,
+# read with the GitHub App in the GUA_LICENSED_ASSETS_APP_ID variable and GUA_LICENSED_ASSETS_APP_KEY secret.
 on:
     push:
         branches: ["gua/main"]
@@ -56,6 +58,29 @@ jobs:
 
             # An unlabelled PR skips the image build. Build and Tests already cover it.
             - if: github.event_name != 'pull_request' || steps.gate.outputs.dev == 'true'
+              id: licensed-token
+              name: Get a read-only token for the licensed asset store
+              uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+              with:
+                  app-id: ${{ vars.GUA_LICENSED_ASSETS_APP_ID }}
+                  private-key: ${{ secrets.GUA_LICENSED_ASSETS_APP_KEY }}
+                  owner: Gua-ra
+                  repositories: gua-licensed-assets
+                  permission-contents: read
+            - if: github.event_name != 'pull_request' || steps.gate.outputs.dev == 'true'
+              name: Check out the licensed asset store
+              uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5
+              with:
+                  repository: Gua-ra/gua-licensed-assets
+                  token: ${{ steps.licensed-token.outputs.token }}
+                  path: .licensed-store
+                  persist-credentials: false
+            - if: github.event_name != 'pull_request' || steps.gate.outputs.dev == 'true'
+              name: Stage the licensed artwork
+              run: node scripts/gua/licensed-assets/stage.mjs --require
+              env:
+                  GUA_LICENSED_ASSETS_DIR: ${{ github.workspace }}/.licensed-store
+            - if: github.event_name != 'pull_request' || steps.gate.outputs.dev == 'true'
               uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
             - if: github.event_name != 'pull_request' || steps.gate.outputs.dev == 'true'
               uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
@@ -72,8 +97,12 @@ jobs:
                       type=sha,format=long
                       type=raw,value=dev,enable=${{ github.event_name == 'push' && github.ref == 'refs/heads/gua/main' }}
                       type=raw,value=pr-${{ github.event.number }},enable=${{ github.event_name == 'pull_request' }}
+            # The layers hold the licensed artwork, so this build exports no cache, which pull request runs (forks
+            # included) could restore from gua/main, and uploads no build record artifact.
             - if: github.event_name != 'pull_request' || steps.gate.outputs.dev == 'true'
               uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+              env:
+                  DOCKER_BUILD_RECORD_UPLOAD: false
               with:
                   context: .
                   platforms: linux/amd64
@@ -81,7 +110,6 @@ jobs:
                   tags: ${{ steps.meta.outputs.tags }}
                   labels: ${{ steps.meta.outputs.labels }}
                   cache-from: type=gha
-                  cache-to: type=gha,mode=max
 
     deploy-dev:
         needs: build

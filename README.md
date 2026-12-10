@@ -136,3 +136,19 @@ Gua's modifications are available under the GNU Affero General Public License ve
 or the GNU General Public License version 3 only (`AGPL-3.0-only OR GPL-3.0-only`). The Element
 Commercial License comes from Element and covers only code Element holds the copyright to. It
 does not extend to Gua's modifications.
+
+The photo wallpapers (`res/img/gua/wallpapers/photo-*.webp` and their thumbnails) are not under
+these licenses. Each keeps its own license; see
+[res/img/gua/wallpapers/THIRD_PARTY_NOTICES.md](res/img/gua/wallpapers/THIRD_PARTY_NOTICES.md).
+Smiling Maned Wolf (`photo-maned-wolf-smiling.webp`) is separately licensed, is not covered by the
+AGPL, and may only be redistributed with appropriate authorization. An official build adds it from
+Gua's private asset store by running `node scripts/gua/licensed-assets/stage.mjs --require` with
+`GUA_LICENSED_ASSETS_DIR` set to the store before building. Other builds leave it out: its tile and
+credit are hidden, and a chat that uses it
+shows its fallback color. Its credit reads "Foto: Gabriel Bonfa" in every language, as its licence
+asks. Another licensed artwork needs `restricted` in the manifest and in
+`src/gua/chatTheme/model/artworks.ts`, and its still in the store, where
+`scripts/gua/sync-wallpapers.mjs --licensed <store>` adds its thumbnail and records the thumbnail's
+sha256 in `res/img/gua/wallpapers/licensed-thumbnails.json`. CI fails if a licensed file is committed
+(`scripts/gua/licensed-assets/check-tree.mjs`) or ends up in a webapp built without the store
+(`scripts/gua/licensed-assets/check-webapp.mjs`).
