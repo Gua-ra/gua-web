@@ -13,6 +13,7 @@ import { mediaFromMxc } from "../../../customisations/Media";
 import { PHOTO_MAX_SIZE } from "../model/constants";
 import { aspectFill } from "../model/layout";
 import { type PhotoWallpaper } from "../model/types";
+import { loadLocalDefaultPhotoBlob, localDefaultPhotoId } from "../state/localDefaultPhoto";
 import { type Size, useDevicePixelRatio } from "./hooks";
 
 const MAX_DECODED_EDGE = 2048;
@@ -133,6 +134,13 @@ function Blurhash({ hash, style }: { hash: string; style: CSSProperties }): JSX.
     );
 }
 
+function photoSource(url: string): ((signal: AbortSignal) => Promise<Blob>) | undefined {
+    const localId = localDefaultPhotoId(url);
+    if (localId !== undefined) return () => loadLocalDefaultPhotoBlob(localId);
+    const httpUrl = mediaFromMxc(url).srcHttp;
+    return httpUrl ? (signal) => fetchCapped(httpUrl, PHOTO_MAX_SIZE, signal) : undefined;
+}
+
 type PhotoState =
     | { status: "loading" }
     | { status: "loaded"; bitmap: ImageBitmap; width: number; height: number; owned: boolean }
@@ -164,14 +172,14 @@ function usePhotoBitmap(
         const abort = new AbortController();
         let bitmap: ImageBitmap | undefined;
         setState({ status: "loading" });
-        const httpUrl = mediaFromMxc(url).srcHttp;
-        if (!httpUrl || size > PHOTO_MAX_SIZE) {
+        const source = photoSource(url);
+        if (!source || size > PHOTO_MAX_SIZE) {
             setState({ status: "failed" });
             return;
         }
         // A small view has no size until it is measured.
         if (!maxEdge) return;
-        fetchCapped(httpUrl, PHOTO_MAX_SIZE, abort.signal)
+        source(abort.signal)
             .then((blob) => decodePhoto(blob, width, height, maxEdge))
             .then((decoded) => {
                 bitmap = decoded;

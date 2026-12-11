@@ -5,16 +5,20 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
+import "core-js/stable/structured-clone";
+import "fake-indexeddb/auto";
 import React from "react";
 import { act, fireEvent, render, screen, waitFor } from "jest-matrix-react";
-import { type MatrixClient } from "matrix-js-sdk/src/matrix";
+import { type MatrixClient, Room } from "matrix-js-sdk/src/matrix";
 import { logger } from "matrix-js-sdk/src/logger";
 
 import { PhotoLayer } from "../../../../src/gua/chatTheme/render/PhotoLayer";
 import { type PhotoWallpaper } from "../../../../src/gua/chatTheme/model/types";
+import { type ThemeScreenMode } from "../../../../src/gua/chatTheme/model/screenModel";
 import { ChatPhotoEditor } from "../../../../src/gua/chatTheme/ui/ChatPhotoEditor";
 import { type PreparedPhoto } from "../../../../src/gua/chatTheme/ui/photo/preparePhoto";
 import { useThemeScreen } from "../../../../src/gua/chatTheme/ui/useThemeScreen";
+import { idbClear, idbLoad, idbSave } from "../../../../src/utils/StorageAccess";
 import { stubClient, withClientContextRenderOptions } from "../../../test-utils";
 
 const BLURHASH = "LEHV6nWB2yk8pyo0adR*.7kCMdnj";
@@ -51,6 +55,8 @@ class FakePointerEvent extends MouseEvent {
     }
 }
 
+const PHOTO_KEY = "gua_chat_theme_default_photo";
+
 const photo: PhotoWallpaper = {
     url: "mxc://gua.global/photo",
     mimetype: "image/jpeg",
@@ -78,7 +84,8 @@ describe("photo wallpaper layer", () => {
         window.Image = RealImage;
     });
 
-    beforeEach(() => {
+    beforeEach(async () => {
+        await idbClear("account");
         client = stubClient();
         global.fetch = jest.fn(
             () =>
@@ -161,6 +168,36 @@ describe("photo wallpaper layer", () => {
         expect(container.querySelector<HTMLElement>(".mx_GuaWallpaper_scrim")!.style.opacity).toBe("0.35");
     });
 
+    it("draws the default photo kept on this device from its storage, without downloading it", async () => {
+        const blob = new Blob([new Uint8Array(1000)], { type: "image/jpeg" });
+        await idbSave("account", PHOTO_KEY, { id: "kept", blob, basis: "none" });
+        const { container } = render(
+            <PhotoLayer
+                photo={{ ...photo, url: "gua-local:default-photo/kept" }}
+                size={{ width: 100, height: 100 }}
+                dark={false}
+                increasedContrast={false}
+            />,
+        );
+        await waitFor(() => expect(container.querySelector("canvas")).toHaveAttribute("width", "200"));
+        expect(window.createImageBitmap).toHaveBeenCalledWith(blob, expect.anything());
+        expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    it("shows nothing for a default photo this device no longer keeps", async () => {
+        const { container } = render(
+            <PhotoLayer
+                photo={{ ...photo, url: "gua-local:default-photo/gone" }}
+                size={{ width: 100, height: 100 }}
+                dark={true}
+                increasedContrast={false}
+            />,
+        );
+        await waitFor(() => expect(container.querySelector(".mx_GuaWallpaper_scrim")).toBeNull());
+        expect(container.querySelector("canvas")).toBeNull();
+        expect(global.fetch).not.toHaveBeenCalled();
+    });
+
     it("shows neither the photo nor the dim after a failure", async () => {
         const { container } = renderLayer(true);
         await act(async () => finishDownload(false));
@@ -171,11 +208,12 @@ describe("photo wallpaper layer", () => {
     describe("editor", () => {
         let prepared: PreparedPhoto;
         let onSaved: jest.Mock;
+        let room: Room;
 
-        function Editor(): React.JSX.Element {
+        function Editor({ mode = "default" }: { mode?: ThemeScreenMode }): React.JSX.Element {
             return (
                 <ChatPhotoEditor
-                    screen={useThemeScreen("default")}
+                    screen={useThemeScreen(mode, room)}
                     photo={prepared}
                     onBack={jest.fn()}
                     onSaved={onSaved}
@@ -192,14 +230,16 @@ describe("photo wallpaper layer", () => {
                 bitmap: fakeBitmap(2000, 1000),
             };
             onSaved = jest.fn();
+            room = new Room("!editor:example.org", client, "@me:example.org");
+            jest.spyOn(room.currentState, "maySendStateEvent").mockReturnValue(true);
             jest.spyOn(client, "uploadContent").mockResolvedValue({ content_uri: "mxc://gua.global/new" });
             jest.spyOn(client, "setAccountData").mockResolvedValue({});
+            jest.spyOn(client, "sendStateEvent").mockResolvedValue({ event_id: "$sent" });
             HTMLElement.prototype.setPointerCapture = jest.fn();
             window.PointerEvent ??= FakePointerEvent as unknown as typeof PointerEvent;
         });
 
-        const saved = (): Record<string, unknown> =>
-            jest.mocked(client.setAccountData).mock.calls[0][1] as Record<string, unknown>;
+        const stored = (): Promise<Record<string, unknown> | undefined> => idbLoad("account", PHOTO_KEY);
 
         it("names its controls for screen readers", () => {
             render(<Editor />, withClientContextRenderOptions(client));
@@ -207,20 +247,38 @@ describe("photo wallpaper layer", () => {
             expect(screen.getByRole("slider", { name: "Dim in dark mode" })).toHaveAttribute("aria-valuetext", "35%");
         });
 
-        it("saves the nudged placement and the dim, previewing the dim in dark", async () => {
+        it("draws its sample bubbles in the appearance it previews, not the app's", () => {
+            const { container } = render(<Editor />, withClientContextRenderOptions(client));
+            const preview = container.querySelector(".mx_GuaThemePreview");
+            expect(preview).toHaveClass("cpd-theme-light");
+            fireEvent.change(screen.getByRole("slider", { name: "Dim in dark mode" }), { target: { value: "50" } });
+            expect(preview).toHaveClass("cpd-theme-dark");
+            expect(preview).not.toHaveClass("cpd-theme-light");
+            fireEvent.click(screen.getByRole("radio", { name: "Light" }));
+            expect(preview).toHaveClass("cpd-theme-light");
+        });
+
+        it("keeps the default's photo on this device with the nudged placement and the dim, previewing the dim in dark", async () => {
             render(<Editor />, withClientContextRenderOptions(client));
+            expect(screen.getByText(/^This photo stays on this device/)).toBeInTheDocument();
+            expect(screen.queryByText("Background photos are not end-to-end encrypted.")).toBeNull();
             fireEvent.click(screen.getByRole("button", { name: "Move the photo left" }));
             fireEvent.click(screen.getByRole("button", { name: "Move the photo up" }));
             fireEvent.change(screen.getByRole("slider", { name: "Dim in dark mode" }), { target: { value: "50" } });
             expect(screen.getByRole("radio", { name: "Dark" })).toBeChecked();
             fireEvent.click(screen.getByRole("button", { name: "Set" }));
             await waitFor(() => expect(onSaved).toHaveBeenCalled());
-            expect(saved()).toEqual(
+            expect(await stored()).toEqual(
                 expect.objectContaining({
-                    kind: "photo",
-                    photo: expect.objectContaining({ url: "mxc://gua.global/new", dim: 50, align: { x: 600, y: 600 } }),
+                    blob: expect.any(Blob),
+                    w: 2000,
+                    h: 1000,
+                    dim: 50,
+                    align: { x: 600, y: 600 },
                 }),
             );
+            expect(client.uploadContent).not.toHaveBeenCalled();
+            expect(client.setAccountData).not.toHaveBeenCalled();
         });
 
         it("moves the photo with a drag, against the overflow it has", async () => {
@@ -235,9 +293,26 @@ describe("photo wallpaper layer", () => {
             fireEvent.pointerUp(frame, { pointerId: 1 });
             fireEvent.click(screen.getByRole("button", { name: "Set" }));
             await waitFor(() => expect(onSaved).toHaveBeenCalled());
-            expect(saved()).toEqual(
-                expect.objectContaining({ photo: expect.objectContaining({ align: { x: 400, y: 500 } }) }),
+            expect(await stored()).toEqual(expect.objectContaining({ align: { x: 400, y: 500 } }));
+        });
+
+        it("uploads a chat's photo and sends it to the chat", async () => {
+            render(<Editor mode="chat" />, withClientContextRenderOptions(client));
+            expect(screen.getByText("Background photos are not end-to-end encrypted.")).toBeInTheDocument();
+            expect(screen.queryByText(/^This photo stays on this device/)).toBeNull();
+            fireEvent.click(screen.getByRole("button", { name: "Set" }));
+            await waitFor(() => expect(onSaved).toHaveBeenCalled());
+            expect(client.uploadContent).toHaveBeenCalledWith(prepared.blob, {
+                type: "image/jpeg",
+                includeFilename: false,
+            });
+            expect(JSON.stringify(jest.mocked(client.sendStateEvent).mock.calls[0][2])).toBe(
+                '{"kind":"photo","photo":{"align":{"x":500,"y":500},"blurhash":"' +
+                    BLURHASH +
+                    '","dim":35,"h":1000,"mimetype":"image/jpeg","size":500,"url":"mxc://gua.global/new","w":2000},"v":1}',
             );
+            expect(await stored()).toBeUndefined();
+            expect(client.setAccountData).not.toHaveBeenCalled();
         });
 
         it("closes the photo once it is gone", async () => {

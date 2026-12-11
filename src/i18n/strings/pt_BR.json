@@ -76,6 +76,7 @@
             "classic": "Clássico",
             "current": "Atual",
             "default_note": "Vale para todas as conversas que não têm um tema próprio.",
+            "default_photo_uploaded_note": "Uma versão anterior enviou esta foto ao seu servidor. Mudar o seu padrão não a remove do servidor.",
             "default_tile": "Padrão",
             "error_generic": "Não foi possível alterar o fundo. Tente novamente.",
             "labs_description": "Balões e papéis de parede para cada conversa, compartilhados com todos nela, e um padrão para todas as suas conversas.",
@@ -92,6 +93,7 @@
             },
             "photo": {
                 "dark": "Escuro",
+                "default_local_note": "Esta foto fica só neste dispositivo. Ela não é enviada nem sincronizada com seus outros dispositivos.",
                 "dim": "Escurecer no modo escuro",
                 "light": "Claro",
                 "move_down": "Mover a foto para baixo",
@@ -101,6 +103,7 @@
                 "note": "As fotos de fundo não são criptografadas de ponta a ponta.",
                 "position_hint": "Arraste para posicionar a foto",
                 "preview_appearance": "Aparência da prévia",
+                "privacy_note": "As fotos do tema de uma conversa são enviadas ao seu servidor sem criptografia de ponta a ponta, mesmo em conversas criptografadas. Qualquer pessoa conectada ao seu servidor que tenha o link pode abri-las, assim como os administradores do servidor. Elas continuam no servidor depois que o tema muda, e você não pode apagá-las. Quem entrar na conversa depois também pode vê-las.",
                 "too_large": "Esta foto é grande demais. Escolha outra."
             },
             "photo_changes": "Recortada e redimensionada para celulares.",

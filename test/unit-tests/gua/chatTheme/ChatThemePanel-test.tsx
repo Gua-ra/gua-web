@@ -281,4 +281,29 @@ describe("ChatThemePanel", () => {
             '{"art":"paper","bubble":"green","fallback_preset":"sand","kind":"art","v":1}',
         );
     });
+
+    it("says a default photo an earlier version uploaded stays on the server", () => {
+        const photo = { url: "mxc://gua.global/old", mimetype: "image/jpeg", w: 1200, h: 1600, size: 1000 };
+        defaultTheme = new MatrixEvent({ type: "global.gua.chat_theme", content: { v: 1, kind: "photo", photo } });
+        const note = /^An earlier version uploaded this photo to your server/;
+
+        const { unmount } = renderPanel("default");
+        expect(screen.getByText(note)).toBeInTheDocument();
+        unmount();
+
+        setRoomTheme({ v: 1, kind: "photo", photo });
+        renderPanel("chat");
+        expect(screen.queryByText(note)).toBeNull();
+    });
+
+    it("lets the Default tile replace content this build cannot read in full, though it looks the same", async () => {
+        setRoomTheme({ v: 2, kind: "preset", preset: "sky" });
+        renderPanel();
+        const first = screen.getByRole("radio", { name: "Default" });
+        expect(first).not.toBeChecked();
+        fireEvent.click(first);
+        fireEvent.click(screen.getByRole("button", { name: "Set theme" }));
+        await waitFor(() => expect(client.sendStateEvent).toHaveBeenCalled());
+        expect(jest.mocked(client.sendStateEvent).mock.calls[0][2]).toEqual({});
+    });
 });

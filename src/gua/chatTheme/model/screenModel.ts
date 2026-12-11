@@ -27,6 +27,10 @@ export interface ThemeScreenState {
     canChange: boolean;
     /** The media setting hides this public chat's photo. Always false for the default. */
     isPhotoHidden: boolean;
+    /** No tile matches it, so any wallpaper or tile replaces it. */
+    isCurrentUnreadable?: boolean;
+    hasOwnContent?: boolean;
+    isDefaultPhoto?: boolean;
 }
 
 /** "Default" in a chat, drawn as the user's default; "Classic" for the default itself. Both save STOCK. */
@@ -35,18 +39,19 @@ export function firstTileTheme(state: ThemeScreenState): ChatTheme {
 }
 
 export function isFirstTileSelected(state: ThemeScreenState): boolean {
-    return isStock(state.current);
+    return !state.isCurrentUnreadable && isStock(state.current);
 }
 
 export function isTileSelected(state: ThemeScreenState, tile: ChatTheme): boolean {
-    return themesEqual(tile, state.current);
+    return !state.isCurrentUnreadable && themesEqual(tile, state.current);
 }
 
 /** What the pickers start from. A chat following the default starts from it without its photo, which stays private. */
 export function baseTheme(state: ThemeScreenState): ChatTheme {
-    if (state.mode !== "chat" || !isStock(state.current)) return state.current;
+    if (state.mode !== "chat" || state.hasOwnContent || !isStock(state.current)) return state.current;
     const { defaultTheme } = state;
-    return withBubbles(defaultTheme.wallpaper.kind === "photo" ? NO_WALLPAPER : defaultTheme.wallpaper, defaultTheme);
+    const isPhoto = state.isDefaultPhoto || defaultTheme.wallpaper.kind === "photo";
+    return withBubbles(isPhoto ? NO_WALLPAPER : defaultTheme.wallpaper, defaultTheme);
 }
 
 export function shownWallpaper(state: ThemeScreenState): Wallpaper {
@@ -61,12 +66,17 @@ export function shownTheme(state: ThemeScreenState, saving: ChatTheme): ChatThem
 }
 
 export function canSave(state: ThemeScreenState, theme: ChatTheme): boolean {
-    return state.canChange && !themesEqual(theme, state.current);
+    return state.canChange && (!!state.isCurrentUnreadable || !themesEqual(theme, state.current));
 }
 
 /** A picker starts from the base theme, so keeping it is no change either. */
 export function canSavePickerChoice(state: ThemeScreenState, theme: ChatTheme): boolean {
-    return canSave(state, theme) && !themesEqual(theme, baseTheme(state));
+    return canSave(state, theme) && (!!state.isCurrentUnreadable || !themesEqual(theme, baseTheme(state)));
+}
+
+/** A bubble change keeps the rest of the stored content, so only another bubble is a change. */
+export function canSaveBubbles(state: ThemeScreenState, theme: ChatTheme): boolean {
+    return state.canChange && !themesEqual(theme, state.current) && !themesEqual(theme, baseTheme(state));
 }
 
 export function themeWithBubble(state: ThemeScreenState, bubble: BubbleId): ChatTheme {

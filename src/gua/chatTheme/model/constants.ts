@@ -11,6 +11,7 @@ export const CHAT_BACKGROUND_EVENT_TYPE = "global.gua.room.background";
 /** Account data with the room event's content. Clearing writes `{}` because Gua's servers have MSC3391 deletion off. */
 export const CHAT_THEME_ACCOUNT_DATA_TYPE = "global.gua.chat_theme";
 
+export const PHOTO_MIMETYPE = "image/jpeg";
 export const PHOTO_MAX_DIMENSION = 8192;
 /** The largest photo size accepted, and the download cap when showing one. */
 export const PHOTO_MAX_SIZE = 20_000_000;

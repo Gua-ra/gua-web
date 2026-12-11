@@ -13,7 +13,7 @@ import { SettingsSubsection } from "../../../components/views/settings/shared/Se
 import { useMatrixClientContext } from "../../../contexts/MatrixClientContext";
 import { themeName } from "../model/names";
 import { isStock } from "../model/types";
-import { useDefaultChatTheme } from "../state/defaultChatTheme";
+import { useDefaultChatTheme, useDefaultChatThemePending } from "../state/defaultChatTheme";
 import { useAppearance } from "../state/useAppearance";
 import { ChatThemePanel } from "./ChatThemePanel";
 import { ThemeSample } from "./ChatThemeTile";
@@ -22,6 +22,7 @@ import { ThemeSample } from "./ChatThemeTile";
 export default function ChatThemeDefaultSettings(): JSX.Element {
     const client = useMatrixClientContext();
     const theme = useDefaultChatTheme(client);
+    const pending = useDefaultChatThemePending(client);
     const appearance = useAppearance();
     const [open, setOpen] = useState(false);
     const panelId = useId();
@@ -34,9 +35,9 @@ export default function ChatThemeDefaultSettings(): JSX.Element {
         >
             <div className="mx_GuaThemeDefault">
                 <div className="mx_GuaThemeTile" aria-hidden={true}>
-                    <ThemeSample wallpaper={theme.wallpaper} bubbles={theme} appearance={appearance} />
+                    {!pending && <ThemeSample wallpaper={theme.wallpaper} bubbles={theme} appearance={appearance} />}
                 </div>
-                <span className="mx_GuaThemeDefault_name">{name}</span>
+                <span className="mx_GuaThemeDefault_name">{pending ? null : name}</span>
                 <Button
                     className="mx_Dialog_nonDialogButton"
                     kind="secondary"

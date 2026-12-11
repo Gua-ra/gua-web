@@ -17,9 +17,11 @@ import {
 
 import { useTypedEventEmitter } from "../../../hooks/useEventEmitter";
 import { useRoomState } from "../../../hooks/useRoomState";
-import { decodeChatTheme, encodeChatTheme } from "../model/codec";
+import { decodeChatTheme } from "../model/codec";
 import { CHAT_BACKGROUND_EVENT_TYPE } from "../model/constants";
+import { applyEdit, assertWritable, type ThemeEdit } from "../model/edit";
 import { type ChatTheme } from "../model/types";
+import { DefaultChatThemeStore } from "./defaultChatTheme";
 
 const CHANGED = "changed";
 
@@ -38,13 +40,21 @@ const themeEvent = (state: RoomState): MatrixEvent | null => state.getStateEvent
 class PendingRoomThemes extends TypedEventEmitter<typeof CHANGED, { [CHANGED]: () => void }> {
     private readonly pending = new Map<string, PendingTheme & { stop: () => void }>();
 
-    public get(roomId: string): PendingTheme | undefined {
-        return this.pending.get(roomId);
+    public content(room: Room, event: MatrixEvent | null | undefined): unknown {
+        const pending = this.pending.get(room.roomId);
+        return pending && event?.getId() === pending.sentOver ? pending.content : event?.getContent();
     }
 
-    public async send(client: MatrixClient, room: Room, theme: ChatTheme): Promise<void> {
-        const content = encodeChatTheme(theme);
-        const sentOver = themeEvent(room.currentState)?.getId();
+    public async send(client: MatrixClient, room: Room, edit: ThemeEdit): Promise<void> {
+        const defaults = DefaultChatThemeStore.for(client);
+        const replaced = themeEvent(room.currentState);
+        const content = applyEdit(this.content(room, replaced), edit, {
+            target: "room",
+            defaultContent: defaults.content,
+            localDefaultPhoto: defaults.showsLocalPhoto,
+        });
+        assertWritable(content);
+        const sentOver = replaced?.getId();
         const { event_id: eventId } = await client.sendStateEvent(room.roomId, CHAT_BACKGROUND_EVENT_TYPE, content, "");
         const state = room.currentState;
         const current = themeEvent(state)?.getId();
@@ -70,11 +80,11 @@ class PendingRoomThemes extends TypedEventEmitter<typeof CHANGED, { [CHANGED]: (
 
 const pendingThemes = new PendingRoomThemes();
 
-export function sendChatTheme(client: MatrixClient, room: Room, theme: ChatTheme): Promise<void> {
-    return pendingThemes.send(client, room, theme);
+export function sendChatTheme(client: MatrixClient, room: Room, edit: ThemeEdit): Promise<void> {
+    return pendingThemes.send(client, room, edit);
 }
 
-export function useRoomChatTheme(room: Room | undefined): ChatTheme {
+export function useRoomChatThemeContent(room: Room | undefined): unknown {
     const event = useRoomState(room, themeEvent);
     const [, setPendingVersion] = useState(0);
     useTypedEventEmitter(
@@ -83,8 +93,11 @@ export function useRoomChatTheme(room: Room | undefined): ChatTheme {
         useCallback(() => setPendingVersion((version) => version + 1), []),
     );
     // Looked up on every render so a component moved to another room never shows this room's send.
-    const pending = room ? pendingThemes.get(room.roomId) : undefined;
-    const content = pending && event?.getId() === pending.sentOver ? pending.content : event?.getContent();
+    return room ? pendingThemes.content(room, event) : undefined;
+}
+
+export function useRoomChatTheme(room: Room | undefined): ChatTheme {
+    const content = useRoomChatThemeContent(room);
     return useMemo(() => decodeChatTheme(content), [content]);
 }
 

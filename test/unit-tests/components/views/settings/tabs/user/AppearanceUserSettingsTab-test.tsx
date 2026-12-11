@@ -37,7 +37,7 @@ describe("AppearanceUserSettingsTab", () => {
             overrideSettings(() => ({ feature_gua_chat_themes: true }));
             render(<AppearanceUserSettingsTab />, withClientContextRenderOptions(client));
             expect(await screen.findByRole("heading", { name: "Chat theme" })).toBeInTheDocument();
-            expect(screen.getByText("Classic")).toBeInTheDocument();
+            expect(await screen.findByText("Classic")).toBeInTheDocument();
         });
 
         it("changes the default in place rather than in another dialog", async () => {
