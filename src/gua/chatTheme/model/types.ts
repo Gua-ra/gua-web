@@ -22,6 +22,8 @@ export interface PhotoWallpaper {
     alignY: number;
 }
 
+export type PhotoPlacement = Pick<PhotoWallpaper, "dim" | "alignX" | "alignY">;
+
 export type Wallpaper =
     | { kind: "none" }
     | { kind: "preset"; preset: PresetId }

@@ -10,6 +10,7 @@ import { type Room } from "matrix-js-sdk/src/matrix";
 
 import { useMatrixClientContext } from "../../../contexts/MatrixClientContext";
 import { BUBBLE_COLOURS } from "../model/bubbles";
+import { STOCK } from "../model/types";
 import { SendPulse } from "../live/timing";
 import { useSendPulse } from "../live/useSendPulse";
 import { useAppearance } from "../state/useAppearance";
@@ -29,7 +30,8 @@ const BUBBLE_DARK = "--gua-bubble-dark";
 
 export default function ThemedChat({ room, bodyRef }: Props): JSX.Element | null {
     const client = useMatrixClientContext();
-    const effective = useEffectiveChatTheme(client, room);
+    // A default photo still being read must not fade in over the wallpaper it replaces.
+    const effective = useEffectiveChatTheme(client, room) ?? STOCK;
     const appearance = useAppearance();
     const [pulse] = useState(() => new SendPulse());
 

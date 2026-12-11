@@ -8,10 +8,10 @@ Please see LICENSE files in the repository root for full details.
 import { encode } from "blurhash";
 import { type MatrixClient } from "matrix-js-sdk/src/matrix";
 
-import { type PhotoWallpaper } from "../../model/types";
+import { PHOTO_MIMETYPE } from "../../model/constants";
+import { type PhotoPlacement, type PhotoWallpaper } from "../../model/types";
 import { readImageSize } from "../../render/PhotoLayer";
 
-const PHOTO_MIMETYPE = "image/jpeg";
 // The apps encode with the same passes.
 const FIRST_PASS = { maxEdge: 2048, quality: 0.8 };
 const SECOND_PASS = { maxEdge: 1600, quality: 0.75 };
@@ -104,8 +104,6 @@ export async function maxUploadSize(client: MatrixClient): Promise<number | unde
         return undefined;
     }
 }
-
-type PhotoPlacement = Pick<PhotoWallpaper, "dim" | "alignX" | "alignY">;
 
 export function photoWallpaper(photo: PreparedPhoto, url: string, placement: PhotoPlacement): PhotoWallpaper {
     return {

@@ -11,8 +11,9 @@ import CheckIcon from "@vector-im/compound-design-tokens/assets/web/icons/check"
 
 import { _t } from "../../../languageHandler";
 import { BUBBLE_IDS, type BubbleId, bubbleColour } from "../model/bubbles";
+import { bubblesEdit } from "../model/edit";
 import { BUBBLE_NAMES } from "../model/names";
-import { baseTheme, canSavePickerChoice, shownTheme } from "../model/screenModel";
+import { baseTheme, canSaveBubbles, shownTheme } from "../model/screenModel";
 import { type ChatTheme, makeTheme, NO_WALLPAPER, shownBubble, withBubbles } from "../model/types";
 import { useAppearance } from "../state/useAppearance";
 import { usePhotoCredits } from "./ChatPhotoCredits";
@@ -32,7 +33,7 @@ export function ChatBubblePicker({ screen: { state, save }, onBack, onSaved }: P
     const appearance = useAppearance();
     const base = baseTheme(state);
     const [bubbles, setBubbles] = useState<ChatTheme>(base);
-    const { saving, error, run } = useThemeSave(save);
+    const { saving, error, run } = useThemeSave();
     const credits = usePhotoCredits();
     const group = useId();
     const choice = withBubbles(base.wallpaper, bubbles);
@@ -78,10 +79,10 @@ export function ChatBubblePicker({ screen: { state, save }, onBack, onSaved }: P
                 <ChatThemeActions
                     setLabel={_t("gua|chat_theme|set")}
                     saving={saving}
-                    disabled={!canSavePickerChoice(state, choice)}
+                    disabled={!canSaveBubbles(state, choice)}
                     error={error}
                     onCancel={onBack}
-                    onSet={() => run(choice, onSaved)}
+                    onSet={() => run(() => save(bubblesEdit(choice)), onSaved)}
                 />
             </ChatThemeSubView>
             {credits.view}

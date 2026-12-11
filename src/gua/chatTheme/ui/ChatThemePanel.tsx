@@ -102,6 +102,9 @@ function RoundButton({
     );
 }
 
+const isUploadedPhoto = ({ wallpaper }: ChatTheme): boolean =>
+    wallpaper.kind === "photo" && wallpaper.photo.url.startsWith("mxc://");
+
 function BubbleSwatch({ theme, appearance }: { theme: ChatTheme; appearance: Appearance }): JSX.Element {
     const colour = bubbleColour(shownBubble(theme, appearance.dark), appearance.dark);
     return (
@@ -186,7 +189,7 @@ function ThemeGallery({
     const appearance = useAppearance();
     const layoutShowsThemes = useLayoutShowsChatThemes();
     const [preview, setPreview] = useState<Preview | null>(null);
-    const { saving, error, run, setError } = useThemeSave(save);
+    const { saving, error, run, setError } = useThemeSave();
     const credits = usePhotoCredits();
     const rootRef = useRef<HTMLDivElement>(null);
     const bubbleRef = useRef<HTMLButtonElement>(null);
@@ -219,11 +222,14 @@ function ThemeGallery({
     };
 
     const onSave = (theme: ChatTheme): Promise<void> =>
-        run(theme, () => {
-            setPreview(null);
-            onAnnounce(_t("gua|chat_theme|theme_set"));
-            setFocusChecked(true);
-        });
+        run(
+            () => save(isStock(theme) ? { kind: "remove" } : { kind: "theme", theme }),
+            () => {
+                setPreview(null);
+                onAnnounce(_t("gua|chat_theme|theme_set"));
+                setFocusChecked(true);
+            },
+        );
 
     const status = preview ? _t("gua|chat_theme|previewing", { name: preview.label, action: setLabel }) : announcement;
 
@@ -326,6 +332,9 @@ function ThemeGallery({
 
                 <div className="mx_GuaThemePanel_note">
                     <p>{mode === "chat" ? _t("gua|chat_theme|chat_note") : _t("gua|chat_theme|default_note")}</p>
+                    {mode === "default" && isUploadedPhoto(state.current) && (
+                        <p>{_t("gua|chat_theme|default_photo_uploaded_note")}</p>
+                    )}
                     {!state.canChange && <p>{_t("gua|chat_theme|no_permission")}</p>}
                 </div>
 

@@ -76,6 +76,7 @@
             "classic": "Classique",
             "current": "Actuel",
             "default_note": "S’applique à toutes les conversations qui n’ont pas leur propre thème.",
+            "default_photo_uploaded_note": "Une version précédente a envoyé cette photo sur votre serveur. Changer votre arrière-plan par défaut ne la supprime pas du serveur.",
             "default_tile": "Par défaut",
             "error_generic": "Impossible de modifier l’arrière-plan. Veuillez réessayer.",
             "labs_description": "Des bulles et des fonds d’écran pour chaque conversation, partagés avec tous ses participants, et un thème par défaut pour toutes vos conversations.",
@@ -92,6 +93,7 @@
             },
             "photo": {
                 "dark": "Sombre",
+                "default_local_note": "Cette photo reste uniquement sur cet appareil. Elle n’est ni envoyée ni synchronisée avec vos autres appareils.",
                 "dim": "Assombrir en mode sombre",
                 "light": "Clair",
                 "move_down": "Déplacer la photo vers le bas",
@@ -101,6 +103,7 @@
                 "note": "Les photos d’arrière-plan ne sont pas chiffrées de bout en bout.",
                 "position_hint": "Faites glisser pour placer la photo",
                 "preview_appearance": "Apparence de l’aperçu",
+                "privacy_note": "Les photos du thème d’une conversation sont envoyées sur votre serveur sans chiffrement de bout en bout, même dans les conversations chiffrées. Toute personne connectée à votre serveur qui a le lien peut les ouvrir, tout comme les administrateurs du serveur. Elles restent sur le serveur après un changement de thème, et vous ne pouvez pas les supprimer. Les personnes qui rejoignent la conversation plus tard peuvent les voir.",
                 "too_large": "Cette photo est trop volumineuse. Choisissez-en une autre."
             },
             "photo_changes": "Recadrée et redimensionnée pour les téléphones.",

@@ -14,9 +14,10 @@ import {
     Room,
     EventStatus,
     EventType,
-    type MatrixEvent,
+    MatrixEvent,
     PendingEventOrdering,
     type MatrixClient,
+    ReceiptType,
 } from "matrix-js-sdk/src/matrix";
 import { KnownMembership } from "matrix-js-sdk/src/types";
 
@@ -327,6 +328,37 @@ describe("RoomNotifs test", () => {
 
             expect(level).toBe(NotificationLevel.Highlight);
             expect(count).toBe(888);
+        });
+
+        it("shows no activity when the only new event changes the chat theme", () => {
+            jest.spyOn(SettingsStore, "getValue").mockImplementation((name) => name === "feature_gua_chat_themes");
+            const alice = "@alice:example.com";
+            const message = mkEvent({
+                event: true,
+                type: EventType.RoomMessage,
+                user: alice,
+                room: room.roomId,
+                content: { msgtype: "m.text", body: "Hi" },
+            });
+            room.addLiveEvents([message], { addToState: true });
+            room.addReceipt(
+                new MatrixEvent({
+                    type: "m.receipt",
+                    room_id: room.roomId,
+                    content: { [message.getId()!]: { [ReceiptType.Read]: { [client.getSafeUserId()]: { ts: 1 } } } },
+                }),
+            );
+            const theme = mkEvent({
+                event: true,
+                type: "global.gua.room.background",
+                skey: "",
+                user: alice,
+                room: room.roomId,
+                content: { v: 1, kind: "preset", preset: "sky" },
+            });
+            room.addLiveEvents([theme], { addToState: true });
+
+            expect(determineUnreadState(room).level).toBe(NotificationLevel.None);
         });
     });
 });

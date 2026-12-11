@@ -11,7 +11,7 @@ import { useRoomState } from "../../../hooks/useRoomState";
 import { useSettingValue } from "../../../hooks/useSettings";
 import { effectiveChatTheme, isMediaShown, isPrivateJoinRule } from "../model/precedence";
 import { type ChatTheme } from "../model/types";
-import { useDefaultChatTheme } from "./defaultChatTheme";
+import { useDefaultChatTheme, useDefaultChatThemePending } from "./defaultChatTheme";
 import { useRoomChatTheme } from "./roomChatTheme";
 
 /** Like the apps, a room without a join rules event is not private, though the SDK's `getJoinRule` says invite-only. */
@@ -23,10 +23,18 @@ export function useMediaPreviews(): string | undefined {
     return useSettingValue("mediaPreviewConfig").media_previews;
 }
 
-export function useEffectiveChatTheme(client: MatrixClient, room: Room): ChatTheme {
+/** Undefined while it follows a default whose photo on this device is not read yet. */
+export function useEffectiveChatTheme(client: MatrixClient, room: Room): ChatTheme | undefined {
     const chatTheme = useRoomChatTheme(room);
     const defaultTheme = useDefaultChatTheme(client);
+    const defaultPending = useDefaultChatThemePending(client);
     const roomIsPrivate = useRoomState(room, isPrivateRoom);
     const mediaPreviews = useMediaPreviews();
-    return effectiveChatTheme(chatTheme, defaultTheme, roomIsPrivate, isMediaShown(mediaPreviews, roomIsPrivate));
+    const effective = effectiveChatTheme(
+        chatTheme,
+        defaultTheme,
+        roomIsPrivate,
+        isMediaShown(mediaPreviews, roomIsPrivate),
+    );
+    return defaultPending && effective === defaultTheme ? undefined : effective;
 }

@@ -1339,6 +1339,7 @@
             "classic": "Classic",
             "current": "Current",
             "default_note": "Applies to every chat that doesn’t have its own theme.",
+            "default_photo_uploaded_note": "An earlier version uploaded this photo to your server. Changing your default doesn’t remove it from the server.",
             "default_tile": "Default",
             "error_generic": "Couldn’t change the background. Try again.",
             "labs_description": "Chat bubbles and wallpapers for each chat, shared with everyone in it, and a default for all your chats.",
@@ -1355,6 +1356,7 @@
             },
             "photo": {
                 "dark": "Dark",
+                "default_local_note": "This photo stays on this device. It isn’t uploaded or synced to your other devices.",
                 "dim": "Dim in dark mode",
                 "light": "Light",
                 "move_down": "Move the photo down",
@@ -1364,6 +1366,7 @@
                 "note": "Background photos are not end-to-end encrypted.",
                 "position_hint": "Drag to position the photo",
                 "preview_appearance": "Preview appearance",
+                "privacy_note": "Photos for a chat’s theme are uploaded to your server without end-to-end encryption, even in encrypted chats. Anyone signed in to your server who has the link can open them, and so can the server’s admins. They stay on the server after the theme changes, and you can’t delete them. People who join the chat later can see them.",
                 "too_large": "This photo is too large. Choose another one."
             },
             "photo_changes": "Cropped and resized for phones.",

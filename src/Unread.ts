@@ -12,6 +12,7 @@ import { logger } from "matrix-js-sdk/src/logger";
 import shouldHideEvent from "./shouldHideEvent";
 import { haveRendererForEvent } from "./events/EventTileFactory";
 import { RoomNotifState, getRoomNotifsState } from "./RoomNotifs";
+import { CHAT_BACKGROUND_EVENT_TYPE } from "./gua/chatTheme/model/constants";
 
 /**
  * Returns true if this event arriving in a room should affect the room's
@@ -26,6 +27,7 @@ export function eventTriggersUnreadCount(client: MatrixClient, ev: MatrixEvent):
         return false;
     }
 
+    // GUA FORK: a chat theme change shows a timeline notice but never makes the chat unread.
     switch (ev.getType()) {
         case EventType.RoomMember:
         case EventType.RoomThirdPartyInvite:
@@ -35,6 +37,7 @@ export function eventTriggersUnreadCount(client: MatrixClient, ev: MatrixEvent):
         case EventType.RoomServerAcl:
         case M_BEACON.name:
         case M_BEACON.altName:
+        case CHAT_BACKGROUND_EVENT_TYPE:
             return false;
     }
 

@@ -19,16 +19,16 @@ import {
 import { isPresetId } from "./presets";
 import { type ChatTheme, isStock, makeTheme, NO_WALLPAPER, type PhotoWallpaper, STOCK, type Wallpaper } from "./types";
 
-type JsonObject = Record<string, unknown>;
+export type JsonObject = Record<string, unknown>;
 
 const INVALID = Symbol("invalid");
 
-function isObject(value: unknown): value is JsonObject {
+export function isObject(value: unknown): value is JsonObject {
     return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /** Accepts 800.0 as 800 and, like iOS, rejects whole numbers outside the 64-bit range. */
-function wholeNumber(value: unknown): number | undefined {
+export function wholeNumber(value: unknown): number | undefined {
     return typeof value === "number" && Number.isInteger(value) && value >= -(2 ** 63) && value < 2 ** 63
         ? value
         : undefined;
@@ -113,29 +113,69 @@ export function decodeChatTheme(content: unknown): ChatTheme {
     return isStock(theme) ? STOCK : theme;
 }
 
-/** Keys go in sorted order so `JSON.stringify` gives the same bytes as the apps. */
+/** Sorted keys give the apps' bytes; a whole 1.0 is written as 1, since room versions 6+ reject floats. */
+export function canonical<T>(value: T): T {
+    if (Array.isArray(value)) return value.map(canonical) as T;
+    if (!isObject(value)) return value;
+    const sorted: JsonObject = {};
+    for (const key of Object.keys(value).sort()) sorted[key] = canonical(value[key]);
+    return sorted as T;
+}
+
+export function encodeWallpaper(wallpaper: Wallpaper): JsonObject {
+    const content: JsonObject = { kind: wallpaper.kind };
+    switch (wallpaper.kind) {
+        case "none":
+            break;
+        case "preset":
+            content.preset = wallpaper.preset;
+            break;
+        case "art":
+            content.art = wallpaper.art;
+            content.fallback_preset = getArtwork(wallpaper.art).fallback;
+            break;
+        case "photo": {
+            const { photo } = wallpaper;
+            const encoded: JsonObject = {
+                align: { x: photo.alignX, y: photo.alignY },
+                dim: photo.dim,
+                h: photo.h,
+                mimetype: photo.mimetype,
+                size: photo.size,
+                url: photo.url,
+                w: photo.w,
+            };
+            if (photo.blurhash !== null) encoded.blurhash = photo.blurhash;
+            content.photo = encoded;
+            break;
+        }
+    }
+    return canonical(content);
+}
+
 export function encodeChatTheme(theme: ChatTheme): JsonObject {
     if (isStock(theme)) return {};
-    const { wallpaper } = theme;
-    const content: JsonObject = {};
-    if (wallpaper.kind === "art") content.art = wallpaper.art;
+    const content = encodeWallpaper(theme.wallpaper);
     if (theme.bubble !== "standard") content.bubble = theme.bubble;
     if (theme.bubbleDark) content.bubble_dark = theme.bubbleDark;
-    if (wallpaper.kind === "art") content.fallback_preset = getArtwork(wallpaper.art).fallback;
-    content.kind = wallpaper.kind;
-    if (wallpaper.kind === "photo") {
-        const { photo } = wallpaper;
-        const encoded: JsonObject = { align: { x: photo.alignX, y: photo.alignY } };
-        if (photo.blurhash !== null) encoded.blurhash = photo.blurhash;
-        encoded.dim = photo.dim;
-        encoded.h = photo.h;
-        encoded.mimetype = photo.mimetype;
-        encoded.size = photo.size;
-        encoded.url = photo.url;
-        encoded.w = photo.w;
-        content.photo = encoded;
-    }
-    if (wallpaper.kind === "preset") content.preset = wallpaper.preset;
     content.v = 1;
-    return content;
+    return canonical(content);
+}
+
+/** False when this build would show the content only in part; absent or empty content has nothing to lose. */
+export function isReadableContent(content: unknown): boolean {
+    if (!isObject(content) || Object.keys(content).length === 0) return true;
+    if (wholeNumber(content.v) !== 1) return false;
+    switch (content.kind) {
+        case "none":
+            return true;
+        case "preset":
+            return isPresetId(content.preset);
+        case "art":
+            return findArtwork(content.art) !== undefined;
+        case "photo":
+            return decodePhoto(content.photo) !== undefined;
+        default:
+            return false;
+    }
 }

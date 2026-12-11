@@ -8,6 +8,7 @@ Please see LICENSE files in the repository root for full details.
 import {
     baseTheme,
     canSave,
+    canSaveBubbles,
     canSavePickerChoice,
     firstTileTheme,
     isFirstTileSelected,
@@ -105,6 +106,13 @@ describe("chat theme screen model", () => {
         );
     });
 
+    it("starts a chat from its own content where it shows as no theme, and never from a default's photo", () => {
+        const sky = presetTheme("sky", "purple");
+        expect(baseTheme(chat(STOCK, sky, { hasOwnContent: true }))).toEqual(STOCK);
+        expect(baseTheme(chat(STOCK, sky, { isDefaultPhoto: true }))).toEqual(makeTheme({ kind: "none" }, "purple"));
+        expect(baseTheme(chat(STOCK, sky))).toEqual(sky);
+    });
+
     it("sends nothing for a picker choice that keeps what the picker starts from", () => {
         const state = chat(STOCK, presetTheme("dusk", "orange"));
         expect(canSavePickerChoice(state, themeWithBubble(state, "orange"))).toBe(false);
@@ -124,6 +132,18 @@ describe("chat theme screen model", () => {
         const state = chat(makeTheme({ kind: "none" }, "blue"), aurora);
         expect(shownTheme(state, themeWithBubble(state, "standard"))).toEqual(aurora);
         expect(shownTheme(personalDefault(aurora), STOCK)).toEqual(STOCK);
+    });
+
+    it("lets any tile or wallpaper replace content it cannot read in full, but not the bubble it shows", () => {
+        const fallback = presetTheme("night", "blue");
+        const unreadable = chat(fallback, STOCK, { isCurrentUnreadable: true });
+        expect(isTileSelected(unreadable, fallback)).toBe(false);
+        expect(isFirstTileSelected(chat(STOCK, STOCK, { isCurrentUnreadable: true }))).toBe(false);
+        expect(canSave(unreadable, fallback)).toBe(true);
+        expect(canSavePickerChoice(unreadable, fallback)).toBe(true);
+        expect(canSaveBubbles(unreadable, fallback)).toBe(false);
+        expect(canSaveBubbles(unreadable, presetTheme("night", "green"))).toBe(true);
+        expect(canSave({ ...unreadable, canChange: false }, fallback)).toBe(false);
     });
 
     it("hides a chat photo only where the chat hides it", () => {

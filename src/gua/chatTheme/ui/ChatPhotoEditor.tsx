@@ -13,7 +13,6 @@ import ArrowUpIcon from "@vector-im/compound-design-tokens/assets/web/icons/arro
 import ArrowDownIcon from "@vector-im/compound-design-tokens/assets/web/icons/arrow-down";
 
 import { _t } from "../../../languageHandler";
-import { useMatrixClientContext } from "../../../contexts/MatrixClientContext";
 import { PHOTO_DEFAULT_ALIGN, PHOTO_DEFAULT_DIM, PHOTO_MAX_ALIGN, PHOTO_MAX_DIM } from "../model/constants";
 import { aspectFill } from "../model/layout";
 import { baseTheme } from "../model/screenModel";
@@ -21,7 +20,7 @@ import { withBubbles } from "../model/types";
 import { useAppearance } from "../state/useAppearance";
 import { ChatThemePreview } from "./ChatThemePreview";
 import { ChatThemeActions, ChatThemeSubView } from "./ChatThemeSubView";
-import { photoWallpaper, type PreparedPhoto, uploadPhoto } from "./photo/preparePhoto";
+import { photoWallpaper, type PreparedPhoto } from "./photo/preparePhoto";
 import { useThemeSave } from "./useThemeSave";
 import { type ThemeScreen } from "./useThemeScreen";
 
@@ -52,13 +51,12 @@ function useCloseOnUnmount(bitmap: ImageBitmap): void {
 }
 
 export function ChatPhotoEditor({ screen, photo, onBack, onSaved }: Props): JSX.Element {
-    const { state, save } = screen;
-    const client = useMatrixClientContext();
+    const { state, savePhoto } = screen;
     const appearance = useAppearance();
     const [dim, setDim] = useState(PHOTO_DEFAULT_DIM);
     const [align, setAlign] = useState({ x: PHOTO_DEFAULT_ALIGN, y: PHOTO_DEFAULT_ALIGN });
     const [previewDark, setPreviewDark] = useState(appearance.dark);
-    const { saving, error, run } = useThemeSave(save);
+    const { saving, error, run } = useThemeSave();
     const frameRef = useRef<HTMLDivElement>(null);
     const drag = useRef<{ x: number; y: number; align: { x: number; y: number } } | null>(null);
     const dimId = useId();
@@ -85,11 +83,7 @@ export function ChatPhotoEditor({ screen, photo, onBack, onSaved }: Props): JSX.
         );
     };
 
-    const onSet = (): Promise<void> =>
-        run(async () => {
-            const uploaded = await uploadPhoto(client, photo, placement);
-            return withBubbles({ kind: "photo", photo: uploaded }, base);
-        }, onSaved);
+    const onSet = (): Promise<void> => run(() => savePhoto(photo, placement), onSaved);
 
     return (
         <ChatThemeSubView title={_t("gua|chat_theme|wallpaper")} onBack={onBack}>
@@ -178,7 +172,11 @@ export function ChatPhotoEditor({ screen, photo, onBack, onSaved }: Props): JSX.
                     />
                 </label>
             </Root>
-            <p className="mx_GuaThemePanel_note">{_t("gua|chat_theme|photo|note")}</p>
+            <p className="mx_GuaThemePanel_note">
+                {state.mode === "chat"
+                    ? _t("gua|chat_theme|photo|note")
+                    : _t("gua|chat_theme|photo|default_local_note")}
+            </p>
             <ChatThemeActions
                 setLabel={_t("gua|chat_theme|set")}
                 saving={saving}

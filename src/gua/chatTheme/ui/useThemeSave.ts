@@ -8,35 +8,29 @@ Please see LICENSE files in the repository root for full details.
 import { useCallback, useState } from "react";
 
 import { _t } from "../../../languageHandler";
-import { type ChatTheme } from "../model/types";
-
-type Choice = ChatTheme | (() => Promise<ChatTheme>);
 
 export interface ThemeSave {
     saving: boolean;
     error: string | null;
-    run: (choice: Choice, onSaved: () => void) => Promise<void>;
+    run: (write: () => Promise<void>, onSaved: () => void) => Promise<void>;
     setError: (error: string | null) => void;
 }
 
-export function useThemeSave(save: (theme: ChatTheme) => Promise<void>): ThemeSave {
+export function useThemeSave(): ThemeSave {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const run = useCallback(
-        async (choice: Choice, onSaved: () => void): Promise<void> => {
-            setSaving(true);
-            setError(null);
-            try {
-                await save(typeof choice === "function" ? await choice() : choice);
-            } catch {
-                setSaving(false);
-                setError(_t("gua|chat_theme|error_generic"));
-                return;
-            }
+    const run = useCallback(async (write: () => Promise<void>, onSaved: () => void): Promise<void> => {
+        setSaving(true);
+        setError(null);
+        try {
+            await write();
+        } catch {
             setSaving(false);
-            onSaved();
-        },
-        [save],
-    );
+            setError(_t("gua|chat_theme|error_generic"));
+            return;
+        }
+        setSaving(false);
+        onSaved();
+    }, []);
     return { saving, error, run, setError };
 }

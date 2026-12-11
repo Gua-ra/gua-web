@@ -76,7 +76,11 @@ export function ThemeSample({
     return (
         <>
             <WallpaperThumbnail wallpaper={wallpaper} appearance={appearance} width={TILE_WIDTH} height={TILE_HEIGHT} />
-            <span className="mx_GuaThemeTile_bubbles" aria-hidden={true}>
+            <span
+                className="mx_GuaThemeTile_bubbles"
+                data-gua-wallpaper={wallpaper.kind === "none" ? undefined : ""}
+                aria-hidden={true}
+            >
                 <span className="mx_GuaThemeTile_incoming" />
                 <span
                     className="mx_GuaThemeTile_outgoing"

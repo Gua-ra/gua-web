@@ -38,13 +38,15 @@ export function ChatWallpaperPicker({ screen, onBack, onSaved, onPhoto }: Props)
     const base = baseTheme(state);
     const [chosen, setChosen] = useState<Wallpaper | null>(null);
     const [preparing, setPreparing] = useState(false);
-    const { saving, error, run, setError } = useThemeSave(save);
+    const { saving, error, run, setError } = useThemeSave();
     const credits = usePhotoCredits();
     const fileRef = useRef<HTMLInputElement>(null);
     const group = useId();
     const headingIds = useId();
+    const privacyNoteId = useId();
     const wallpaper = chosen ?? base.wallpaper;
     const choice = themeWithWallpaper(state, wallpaper);
+    const selected = chosen ?? (state.isCurrentUnreadable ? null : base.wallpaper);
 
     const onPhotoChosen = async (event: ChangeEvent<HTMLInputElement>): Promise<void> => {
         const file = event.target.files?.[0];
@@ -53,7 +55,9 @@ export function ChatWallpaperPicker({ screen, onBack, onSaved, onPhoto }: Props)
         setPreparing(true);
         setError(null);
         try {
-            onPhoto(await preparePhoto(file, await maxUploadSize(client)));
+            // The default's photo stays on this device, so the server's upload limit does not apply.
+            const limit = state.mode === "chat" ? await maxUploadSize(client) : undefined;
+            onPhoto(await preparePhoto(file, limit));
         } catch (e) {
             setPreparing(false);
             setError(
@@ -87,10 +91,16 @@ export function ChatWallpaperPicker({ screen, onBack, onSaved, onPhoto }: Props)
                     size="sm"
                     Icon={ImageIcon}
                     disabled={saving || preparing || !state.canChange}
+                    aria-describedby={state.mode === "chat" ? privacyNoteId : undefined}
                     onClick={() => fileRef.current?.click()}
                 >
                     {_t("gua|chat_theme|choose_photo")}
                 </Button>
+                {state.mode === "chat" && (
+                    <p id={privacyNoteId} className="mx_GuaThemePanel_note">
+                        {_t("gua|chat_theme|photo|privacy_note")}
+                    </p>
+                )}
                 <input
                     ref={fileRef}
                     type="file"
@@ -106,7 +116,7 @@ export function ChatWallpaperPicker({ screen, onBack, onSaved, onPhoto }: Props)
                     disabled={chosen === null || !canSavePickerChoice(state, choice)}
                     error={error}
                     onCancel={onBack}
-                    onSet={() => run(choice, onSaved)}
+                    onSet={() => run(() => save({ kind: "wallpaper", wallpaper }), onSaved)}
                 />
                 {groups.map((section) => {
                     // The No wallpaper tile names itself, so its section has no heading.
@@ -126,8 +136,12 @@ export function ChatWallpaperPicker({ screen, onBack, onSaved, onPhoto }: Props)
                                         wallpaper={w}
                                         bubbles={themeWithWallpaper(state, w)}
                                         name={w.kind === "none" ? section.label : undefined}
-                                        selected={wallpapersEqual(w, wallpaper)}
-                                        current={chosen !== null && wallpapersEqual(w, base.wallpaper)}
+                                        selected={selected !== null && wallpapersEqual(w, selected)}
+                                        current={
+                                            chosen !== null &&
+                                            !state.isCurrentUnreadable &&
+                                            wallpapersEqual(w, base.wallpaper)
+                                        }
                                         disabled={saving || !state.canChange}
                                         appearance={appearance}
                                         onSelect={() => setChosen(w)}

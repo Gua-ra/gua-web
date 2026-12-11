@@ -157,6 +157,79 @@ Please see LICENSE files in the repository root for full details.
     }
 }
 
+/* Only a Modern card's last slice casts the card shadow, its sides drawn in so no edge shows where it starts. */
+.mx_RoomView_body[data-gua-wallpaper],
+.mx_GuaThemePreview[data-gua-wallpaper],
+.mx_GuaThemeTile_bubbles[data-gua-wallpaper] {
+    --gua-incoming-background: var(--cpd-color-bg-canvas-default);
+    --gua-incoming-shadow: 0 1px 1px rgb(0 0 0 / 13%);
+    --gua-incoming-card-shadow: 0 2px 1px -1px rgb(0 0 0 / 13%);
+}
+
+.cpd-theme-dark .mx_RoomView_body[data-gua-wallpaper],
+.cpd-theme-dark .mx_GuaThemeTile_bubbles[data-gua-wallpaper],
+.cpd-theme-dark-hc .mx_RoomView_body[data-gua-wallpaper],
+.cpd-theme-dark-hc .mx_GuaThemeTile_bubbles[data-gua-wallpaper],
+.mx_GuaThemePreview.cpd-theme-dark[data-gua-wallpaper],
+.mx_GuaThemePreview.cpd-theme-dark-hc[data-gua-wallpaper] {
+    --gua-incoming-background: var(--cpd-color-gray-400);
+    --gua-incoming-shadow: none;
+    --gua-incoming-card-shadow: none;
+}
+
+.mx_RoomView_body[data-gua-wallpaper]
+    .mx_EventTile[data-layout="bubble"][data-self="false"]:not(
+        .mx_EventTile_info,
+        .mx_EventTile_noBubble,
+        .mx_EventTile_bubbleContainer,
+        .mx_EventTile_leftAlignedBubble
+    ) {
+    --backgroundColor: var(--gua-incoming-background);
+
+    > .mx_EventTile_line:not(.mx_EventTile_mediaLine) {
+        box-shadow: var(--gua-incoming-shadow);
+    }
+
+    /* A file or voice message is its own bubble, unshadowed when quoted. */
+    .mx_MediaBody {
+        background: var(--gua-incoming-background);
+    }
+
+    > .mx_EventTile_mediaLine .mx_MediaBody {
+        box-shadow: var(--gua-incoming-shadow);
+    }
+
+    .mx_ReplyChain .mx_MediaBody {
+        box-shadow: none;
+    }
+}
+
+.mx_GuaThemePreview[data-gua-wallpaper] .mx_GuaThemePreview_incoming,
+.mx_GuaThemeTile_bubbles[data-gua-wallpaper] .mx_GuaThemeTile_incoming {
+    background-color: var(--gua-incoming-background);
+    box-shadow: var(--gua-incoming-shadow);
+}
+
+/* The stock hover, selection and mention bands are darker than a dark incoming card. */
+.cpd-theme-dark .mx_RoomView_body[data-gua-wallpaper],
+.cpd-theme-dark-hc .mx_RoomView_body[data-gua-wallpaper] {
+    .mx_EventTile[data-layout="group"][data-self="false"]:not(.mx_EventTile_info) {
+        &.mx_EventTile_highlight .mx_EventTile_line {
+            background-color: color-mix(in srgb, var(--gua-card-background), var(--cpd-color-yellow-1200) 15%);
+        }
+
+        &:hover,
+        &:focus-visible:focus-within,
+        &.mx_EventTile_actionBarFocused,
+        &.mx_EventTile_isEditing,
+        &.mx_EventTile_selected {
+            .mx_EventTile_line {
+                background-color: color-mix(in srgb, var(--gua-card-background), var(--cpd-color-text-primary) 8%);
+            }
+        }
+    }
+}
+
 .mx_RoomView_body[data-gua-wallpaper] {
     --gua-legibility-background: color-mix(in srgb, var(--cpd-color-bg-canvas-default) 88%, transparent);
 
@@ -252,6 +325,14 @@ Please see LICENSE files in the repository root for full details.
                 border-end-start-radius: 12px;
                 border-end-end-radius: 12px;
             }
+        }
+    }
+
+    .mx_EventTile[data-layout="group"][data-self="false"]:not(.mx_EventTile_info) {
+        --gua-card-background: var(--gua-incoming-background);
+
+        &.mx_EventTile_lastInSection::before {
+            box-shadow: var(--gua-incoming-card-shadow);
         }
     }
 }

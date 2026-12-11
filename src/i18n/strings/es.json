@@ -76,6 +76,7 @@
             "classic": "Clásico",
             "current": "Actual",
             "default_note": "Se aplica a todos los chats que no tienen su propio tema.",
+            "default_photo_uploaded_note": "Una versión anterior subió esta foto a tu servidor. Cambiar tu fondo predeterminado no la quita del servidor.",
             "default_tile": "Predeterminado",
             "error_generic": "No se pudo cambiar el fondo. Inténtalo de nuevo.",
             "labs_description": "Burbujas y fondos de pantalla para cada chat, compartidos con todos sus participantes, y un tema predeterminado para todos tus chats.",
@@ -92,6 +93,7 @@
             },
             "photo": {
                 "dark": "Oscuro",
+                "default_local_note": "Esta foto se queda solo en este dispositivo. No se sube ni se sincroniza con tus otros dispositivos.",
                 "dim": "Oscurecer en modo oscuro",
                 "light": "Claro",
                 "move_down": "Mover la foto hacia abajo",
@@ -101,6 +103,7 @@
                 "note": "Las fotos de fondo no tienen cifrado de extremo a extremo.",
                 "position_hint": "Arrastra para colocar la foto",
                 "preview_appearance": "Apariencia de la vista previa",
+                "privacy_note": "Las fotos del tema de un chat se suben a tu servidor sin cifrado de extremo a extremo, incluso en chats cifrados. Cualquier persona con sesión iniciada en tu servidor que tenga el enlace puede abrirlas, y también los administradores del servidor. Se quedan en el servidor después de cambiar el tema y no puedes eliminarlas. Quienes se unan al chat más tarde también pueden verlas.",
                 "too_large": "Esta foto es demasiado grande. Elige otra."
             },
             "photo_changes": "Recortada y redimensionada para móviles.",

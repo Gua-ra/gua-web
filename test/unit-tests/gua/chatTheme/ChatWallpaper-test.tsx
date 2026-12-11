@@ -5,15 +5,19 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
+import "core-js/stable/structured-clone";
+import "fake-indexeddb/auto";
 import React, { createRef } from "react";
 import { cleanup, render, waitFor } from "jest-matrix-react";
 import { type MatrixClient, MatrixEvent, Room } from "matrix-js-sdk/src/matrix";
 
 import ThemedChat from "../../../../src/gua/chatTheme/render/ChatWallpaper";
 import { ChatThemeWallpaper } from "../../../../src/gua/chatTheme/lazy";
+import { makeLocalDefaultPhoto } from "../../../../src/gua/chatTheme/state/localDefaultPhoto";
 import SettingsStore from "../../../../src/settings/SettingsStore";
 import { Layout } from "../../../../src/settings/enums/Layout";
 import { MediaPreviewValue } from "../../../../src/@types/media_preview";
+import { idbClear, idbSave } from "../../../../src/utils/StorageAccess";
 import { stubClient, withClientContextRenderOptions } from "../../../test-utils";
 import { overrideSettings } from "./overrideSettings";
 
@@ -51,7 +55,8 @@ describe("ChatWallpaper", () => {
         return { ...result, body: () => bodyRef.current!, roomView };
     }
 
-    beforeEach(() => {
+    beforeEach(async () => {
+        await idbClear("account");
         client = stubClient();
         room = new Room(`!room${++roomCount}:example.org`, client, ME);
         layout = Layout.Bubble;
@@ -152,13 +157,31 @@ describe("ChatWallpaper", () => {
         expect(container.querySelector(".mx_GuaWallpaper_scrim")).toBeNull();
     });
 
-    it("follows the default when the chat has no theme", () => {
+    it("follows the default when the chat has no theme", async () => {
         defaultTheme = { v: 1, kind: "preset", preset: "dusk", bubble: "purple" };
         const { roomView } = renderWallpaper();
-        expect(roomView().style.getPropertyValue("--gua-bubble-light")).toBe("#E8E0F8");
+        await waitFor(() => expect(roomView().style.getPropertyValue("--gua-bubble-light")).toBe("#E8E0F8"));
     });
 
-    it("shows the default instead of a chat photo that a public room hides", () => {
+    it("waits for the default photo kept on this device rather than fading it in over the account's wallpaper", async () => {
+        defaultTheme = { v: 1, kind: "preset", preset: "sky", bubble: "blue" };
+        const blob = new Blob([new Uint8Array(500)], { type: "image/jpeg" });
+        const photo = { blob, width: 1200, height: 1600, blurhash: "" };
+        const placement = { dim: 0, alignX: 500, alignY: 500 };
+        const basis = '{"kind":"preset","preset":"sky","v":1}';
+        await idbSave("account", "gua_chat_theme_default_photo", makeLocalDefaultPhoto(photo, placement, basis));
+        const { container, body, roomView } = renderWallpaper();
+        expect(container.querySelector(".mx_GuaWallpaper")).toBeNull();
+        expect(body().hasAttribute("data-gua-wallpaper")).toBe(false);
+
+        await waitFor(() => expect(container.querySelector(".mx_GuaWallpaper_none")).not.toBeNull());
+        expect(container.querySelectorAll(".mx_GuaWallpaper_layer")).toHaveLength(1);
+        expect(container.querySelector(".mx_GuaWallpaper_layer_entering")).toBeNull();
+        expect(body().hasAttribute("data-gua-wallpaper")).toBe(true);
+        expect(roomView().style.getPropertyValue("--gua-bubble-light")).toBe("#DCE8FA");
+    });
+
+    it("shows the default instead of a chat photo that a public room hides", async () => {
         mediaPreviews = MediaPreviewValue.Off;
         defaultTheme = { v: 1, kind: "preset", preset: "sky", bubble: "teal" };
         setState("global.gua.room.background", {
@@ -169,10 +192,10 @@ describe("ChatWallpaper", () => {
         });
         setState("m.room.join_rules", { join_rule: "public" });
         const { roomView } = renderWallpaper();
-        expect(roomView().style.getPropertyValue("--gua-bubble-light")).toBe("#D3F1EC");
+        await waitFor(() => expect(roomView().style.getPropertyValue("--gua-bubble-light")).toBe("#D3F1EC"));
     });
 
-    it("counts a room without a join rules event as not private, like the apps", () => {
+    it("counts a room without a join rules event as not private, like the apps", async () => {
         mediaPreviews = MediaPreviewValue.Private;
         defaultTheme = { v: 1, kind: "preset", preset: "sky", bubble: "teal" };
         setState("global.gua.room.background", {
@@ -182,10 +205,10 @@ describe("ChatWallpaper", () => {
             photo: { url: "mxc://gua.global/a", mimetype: "image/jpeg", w: 10, h: 10, size: 100 },
         });
         const { roomView } = renderWallpaper();
-        expect(roomView().style.getPropertyValue("--gua-bubble-light")).toBe("#D3F1EC");
+        await waitFor(() => expect(roomView().style.getPropertyValue("--gua-bubble-light")).toBe("#D3F1EC"));
     });
 
-    it("reads the account-wide media setting, never a per-room one", () => {
+    it("reads the account-wide media setting, never a per-room one", async () => {
         const earlier = jest.mocked(SettingsStore.getValue).getMockImplementation() as (...args: unknown[]) => unknown;
         jest.mocked(SettingsStore.getValue).mockImplementation(((name: string, roomId?: string | null) => {
             if (name === "mediaPreviewConfig") {
@@ -202,7 +225,7 @@ describe("ChatWallpaper", () => {
         });
         setState("m.room.join_rules", { join_rule: "public" });
         const { roomView } = renderWallpaper();
-        expect(roomView().style.getPropertyValue("--gua-bubble-light")).toBe("#D3F1EC");
+        await waitFor(() => expect(roomView().style.getPropertyValue("--gua-bubble-light")).toBe("#D3F1EC"));
     });
 
     it("removes what it set when the theme goes", () => {
