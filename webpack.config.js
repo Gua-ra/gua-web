@@ -1,6 +1,7 @@
 /* eslint-disable quote-props */
 
 const dotenv = require("dotenv");
+const fs = require("fs");
 const path = require("path");
 const webpack = require("webpack");
 const HtmlWebpackPlugin = require("html-webpack-plugin");
@@ -80,6 +81,16 @@ const moduleReplacementPlugins = [
     // Allow customisations to override the default components too
     ...parseOverridesToReplacements(fileOverrides),
 ];
+
+// Present only after scripts/gua/licensed-assets/stage.mjs has staged the private store, as official builds do.
+const licensedArtworkAssets = "src/gua/chatTheme/model/licensedArtworkAssets.staged.ts";
+if (fs.existsSync(path.join(__dirname, licensedArtworkAssets))) {
+    moduleReplacementPlugins.push(
+        ...parseOverridesToReplacements({
+            "src/gua/chatTheme/model/licensedArtworkAssets.ts": licensedArtworkAssets,
+        }),
+    );
+}
 
 module.exports = (env, argv) => {
     // Establish settings based on the environment and args.
@@ -537,7 +548,7 @@ module.exports = (env, argv) => {
                     ],
                 },
                 {
-                    test: /\.(gif|png|ttf|woff|woff2|xml|ico)$/,
+                    test: /\.(gif|png|webp|ttf|woff|woff2|xml|ico)$/,
                     // Use a content-based hash in the name so that we can set a long cache
                     // lifetime for assets while still delivering changes quickly.
                     oneOf: [

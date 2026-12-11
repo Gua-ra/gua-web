@@ -20,6 +20,7 @@ import {
     eventTriggersUnreadCount,
 } from "../../src/Unread";
 import { MatrixClientPeg } from "../../src/MatrixClientPeg";
+import { CHAT_BACKGROUND_EVENT_TYPE } from "../../src/gua/chatTheme/model/constants";
 
 jest.mock("../../src/events/EventTileFactory", () => ({
     haveRendererForEvent: jest.fn(),
@@ -99,6 +100,7 @@ describe("Unread", () => {
             EventType.CallHangup,
             EventType.RoomCanonicalAlias,
             EventType.RoomServerAcl,
+            CHAT_BACKGROUND_EVENT_TYPE,
         ];
 
         it.each(noUnreadEventTypes)(

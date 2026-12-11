@@ -34,3 +34,8 @@ electron/pub
 
 *storybook.log
 storybook-static
+
+# Licensed artwork for official builds: the private store and what scripts/gua/licensed-assets/stage.mjs stages from it
+/.licensed-store
+/res/img/gua/wallpapers/licensed
+/src/gua/chatTheme/model/licensedArtworkAssets.staged.ts
