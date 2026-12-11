@@ -27,6 +27,11 @@ interface Props {
     onPhotoCredits?: (event: MouseEvent<HTMLElement>) => void;
 }
 
+/** The photo editor previews either appearance, whatever the app's own. */
+function compoundTheme({ dark, increasedContrast }: Appearance): string {
+    return `cpd-theme-${dark ? "dark" : "light"}${increasedContrast ? "-hc" : ""}`;
+}
+
 /**
  * The send button shows only while the artwork moves, not while reduced motion, a failed shader or slow frames hold
  * it still.
@@ -42,7 +47,8 @@ export function ChatThemePreview({ theme, appearance, live, localPhoto, onPhotoC
     return (
         <>
             <div
-                className="mx_GuaThemePreview"
+                className={`mx_GuaThemePreview ${compoundTheme(appearance)}`}
+                data-gua-wallpaper={theme.wallpaper.kind === "none" ? undefined : ""}
                 role="group"
                 aria-label={`${_t("gua|chat_theme|preview_label")}: ${themeName(theme, appearance.dark)}`}
             >
