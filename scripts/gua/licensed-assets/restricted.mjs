@@ -21,7 +21,7 @@ export const STAGED_MODULE = "src/gua/chatTheme/model/licensedArtworkAssets.stag
 
 export const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
-/** A photo has one file for both appearances. */
+/** Most photos have one file for both appearances. */
 export const stillFiles = (artwork) => [...new Set([artwork.files.light, artwork.files.dark])];
 
 export function readRestricted(root) {

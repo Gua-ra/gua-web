@@ -69,9 +69,8 @@ describe("Smiling Maned Wolf in a build without the licensed asset store", () =>
 
     it("offers no tile and no credit for it, in the gallery, the wallpaper picker or the credits", () => {
         renderPanel();
-        const photos = screen.getByRole("radiogroup", { name: "Photos" });
-        const standing = "Maned Wolf, Photo: Gil Myers, Smithsonian's National Zoo";
-        expect(within(photos).getByRole("radio", { name: standing })).toBeInTheDocument();
+        const photos = screen.getByRole("radiogroup", { name: "Photography" });
+        expect(within(photos).getByRole("radio", { name: "Maned Wolf" })).toBeInTheDocument();
         expect(screen.queryAllByRole("radio", { name: /Smiling Maned Wolf/ })).toHaveLength(0);
         expect(document.body).not.toHaveTextContent("Gabriel Bonfa");
 
@@ -104,7 +103,7 @@ describe("Smiling Maned Wolf in a build without the licensed asset store", () =>
     it("keeps the artwork on the wire when the bubble changes", async () => {
         setRoomTheme(SMILING);
         renderPanel();
-        fireEvent.click(screen.getByRole("button", { name: /^Chat bubble/ }));
+        fireEvent.click(screen.getByRole("button", { name: /^Chat bubbles/ }));
         fireEvent.click(screen.getByRole("radio", { name: "Green bubble" }));
         fireEvent.click(screen.getByRole("button", { name: "Set" }));
         await waitFor(() => expect(client.sendStateEvent).toHaveBeenCalled());

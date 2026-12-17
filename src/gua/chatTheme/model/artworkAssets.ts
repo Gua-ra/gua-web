@@ -63,10 +63,6 @@ import palmCoastLight from "../../../../res/img/gua/wallpapers/palm-coast-light.
 import palmCoastLightThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/palm-coast-light.webp";
 import palmCoastDark from "../../../../res/img/gua/wallpapers/palm-coast-dark.webp";
 import palmCoastDarkThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/palm-coast-dark.webp";
-import riverBendsLight from "../../../../res/img/gua/wallpapers/river-bends-light.webp";
-import riverBendsLightThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/river-bends-light.webp";
-import riverBendsDark from "../../../../res/img/gua/wallpapers/river-bends-dark.webp";
-import riverBendsDarkThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/river-bends-dark.webp";
 import highlandMistLight from "../../../../res/img/gua/wallpapers/highland-mist-light.webp";
 import highlandMistLightThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/highland-mist-light.webp";
 import highlandMistDark from "../../../../res/img/gua/wallpapers/highland-mist-dark.webp";
@@ -99,10 +95,10 @@ import guaraLight from "../../../../res/img/gua/wallpapers/guara-light.webp";
 import guaraLightThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/guara-light.webp";
 import guaraDark from "../../../../res/img/gua/wallpapers/guara-dark.webp";
 import guaraDarkThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/guara-dark.webp";
-import photoLencoisLagoon from "../../../../res/img/gua/wallpapers/photo-lencois-lagoon.webp";
-import photoLencoisLagoonThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/photo-lencois-lagoon.webp";
-import photoLencoisDunes from "../../../../res/img/gua/wallpapers/photo-lencois-dunes.webp";
-import photoLencoisDunesThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/photo-lencois-dunes.webp";
+import photoLencoisLagoonLight from "../../../../res/img/gua/wallpapers/photo-lencois-lagoon-light.webp";
+import photoLencoisLagoonLightThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/photo-lencois-lagoon-light.webp";
+import photoLencoisLagoonDark from "../../../../res/img/gua/wallpapers/photo-lencois-lagoon-dark.webp";
+import photoLencoisLagoonDarkThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/photo-lencois-lagoon-dark.webp";
 import photoGrutaAzul from "../../../../res/img/gua/wallpapers/photo-gruta-azul.webp";
 import photoGrutaAzulThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/photo-gruta-azul.webp";
 import photoIpe from "../../../../res/img/gua/wallpapers/photo-ipe.webp";
@@ -115,14 +111,6 @@ import photoManedWolfStanding from "../../../../res/img/gua/wallpapers/photo-man
 import photoManedWolfStandingThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/photo-maned-wolf-standing.webp";
 import photoYukonTrail from "../../../../res/img/gua/wallpapers/photo-yukon-trail.webp";
 import photoYukonTrailThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/photo-yukon-trail.webp";
-import photoYukonSun from "../../../../res/img/gua/wallpapers/photo-yukon-sun.webp";
-import photoYukonSunThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/photo-yukon-sun.webp";
-import photoYukonForest from "../../../../res/img/gua/wallpapers/photo-yukon-forest.webp";
-import photoYukonForestThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/photo-yukon-forest.webp";
-import photoYukonSled from "../../../../res/img/gua/wallpapers/photo-yukon-sled.webp";
-import photoYukonSledThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/photo-yukon-sled.webp";
-import photoYukonSled2 from "../../../../res/img/gua/wallpapers/photo-yukon-sled-2.webp";
-import photoYukonSled2Thumbnail from "../../../../res/img/gua/wallpapers/thumbnails/photo-yukon-sled-2.webp";
 import photoPeytoLake from "../../../../res/img/gua/wallpapers/photo-peyto-lake.webp";
 import photoPeytoLakeThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/photo-peyto-lake.webp";
 import photoLoneCanoe from "../../../../res/img/gua/wallpapers/photo-lone-canoe.webp";
@@ -188,7 +176,6 @@ const STILLS: Partial<Record<ArtworkId, { light: string; dark: string }>> = {
     "tropic-dusk": { light: tropicDuskLight, dark: tropicDuskDark },
     "dune-lagoons": { light: duneLagoonsLight, dark: duneLagoonsDark },
     "palm-coast": { light: palmCoastLight, dark: palmCoastDark },
-    "river-bends": { light: riverBendsLight, dark: riverBendsDark },
     "highland-mist": { light: highlandMistLight, dark: highlandMistDark },
     "glacier-lake": { light: glacierLakeLight, dark: glacierLakeDark },
     "canola-sky": { light: canolaSkyLight, dark: canolaSkyDark },
@@ -197,18 +184,13 @@ const STILLS: Partial<Record<ArtworkId, { light: string; dark: string }>> = {
     "polar-ice": { light: polarIceLight, dark: polarIceDark },
     "moon-tide": { light: moonTideLight, dark: moonTideDark },
     "guara": { light: guaraLight, dark: guaraDark },
-    "photo-lencois-lagoon": { light: photoLencoisLagoon, dark: photoLencoisLagoon },
-    "photo-lencois-dunes": { light: photoLencoisDunes, dark: photoLencoisDunes },
+    "photo-lencois-lagoon": { light: photoLencoisLagoonLight, dark: photoLencoisLagoonDark },
     "photo-gruta-azul": { light: photoGrutaAzul, dark: photoGrutaAzul },
     "photo-ipe": { light: photoIpe, dark: photoIpe },
     "photo-araucaria": { light: photoAraucaria, dark: photoAraucaria },
     "photo-maned-wolf": { light: photoManedWolf, dark: photoManedWolf },
     "photo-maned-wolf-standing": { light: photoManedWolfStanding, dark: photoManedWolfStanding },
     "photo-yukon-trail": { light: photoYukonTrail, dark: photoYukonTrail },
-    "photo-yukon-sun": { light: photoYukonSun, dark: photoYukonSun },
-    "photo-yukon-forest": { light: photoYukonForest, dark: photoYukonForest },
-    "photo-yukon-sled": { light: photoYukonSled, dark: photoYukonSled },
-    "photo-yukon-sled-2": { light: photoYukonSled2, dark: photoYukonSled2 },
     "photo-peyto-lake": { light: photoPeytoLake, dark: photoPeytoLake },
     "photo-lone-canoe": { light: photoLoneCanoe, dark: photoLoneCanoe },
     "photo-jasper-aurora": { light: photoJasperAurora, dark: photoJasperAurora },
@@ -242,7 +224,6 @@ const THUMBNAILS: Partial<Record<ArtworkId, { light: string; dark: string }>> = 
     "tropic-dusk": { light: tropicDuskLightThumbnail, dark: tropicDuskDarkThumbnail },
     "dune-lagoons": { light: duneLagoonsLightThumbnail, dark: duneLagoonsDarkThumbnail },
     "palm-coast": { light: palmCoastLightThumbnail, dark: palmCoastDarkThumbnail },
-    "river-bends": { light: riverBendsLightThumbnail, dark: riverBendsDarkThumbnail },
     "highland-mist": { light: highlandMistLightThumbnail, dark: highlandMistDarkThumbnail },
     "glacier-lake": { light: glacierLakeLightThumbnail, dark: glacierLakeDarkThumbnail },
     "canola-sky": { light: canolaSkyLightThumbnail, dark: canolaSkyDarkThumbnail },
@@ -251,18 +232,13 @@ const THUMBNAILS: Partial<Record<ArtworkId, { light: string; dark: string }>> = 
     "polar-ice": { light: polarIceLightThumbnail, dark: polarIceDarkThumbnail },
     "moon-tide": { light: moonTideLightThumbnail, dark: moonTideDarkThumbnail },
     "guara": { light: guaraLightThumbnail, dark: guaraDarkThumbnail },
-    "photo-lencois-lagoon": { light: photoLencoisLagoonThumbnail, dark: photoLencoisLagoonThumbnail },
-    "photo-lencois-dunes": { light: photoLencoisDunesThumbnail, dark: photoLencoisDunesThumbnail },
+    "photo-lencois-lagoon": { light: photoLencoisLagoonLightThumbnail, dark: photoLencoisLagoonDarkThumbnail },
     "photo-gruta-azul": { light: photoGrutaAzulThumbnail, dark: photoGrutaAzulThumbnail },
     "photo-ipe": { light: photoIpeThumbnail, dark: photoIpeThumbnail },
     "photo-araucaria": { light: photoAraucariaThumbnail, dark: photoAraucariaThumbnail },
     "photo-maned-wolf": { light: photoManedWolfThumbnail, dark: photoManedWolfThumbnail },
     "photo-maned-wolf-standing": { light: photoManedWolfStandingThumbnail, dark: photoManedWolfStandingThumbnail },
     "photo-yukon-trail": { light: photoYukonTrailThumbnail, dark: photoYukonTrailThumbnail },
-    "photo-yukon-sun": { light: photoYukonSunThumbnail, dark: photoYukonSunThumbnail },
-    "photo-yukon-forest": { light: photoYukonForestThumbnail, dark: photoYukonForestThumbnail },
-    "photo-yukon-sled": { light: photoYukonSledThumbnail, dark: photoYukonSledThumbnail },
-    "photo-yukon-sled-2": { light: photoYukonSled2Thumbnail, dark: photoYukonSled2Thumbnail },
     "photo-peyto-lake": { light: photoPeytoLakeThumbnail, dark: photoPeytoLakeThumbnail },
     "photo-lone-canoe": { light: photoLoneCanoeThumbnail, dark: photoLoneCanoeThumbnail },
     "photo-jasper-aurora": { light: photoJasperAuroraThumbnail, dark: photoJasperAuroraThumbnail },
@@ -280,6 +256,9 @@ const THUMBNAILS: Partial<Record<ArtworkId, { light: string; dark: string }>> = 
     "paper-cut": { light: paperCutLightThumbnail, dark: paperCutDarkThumbnail },
 };
 
+/** The pictures that the shader of some live artworks moves, framed like the stills. */
+const PLATES: Partial<Record<ArtworkId, { light: string; dark: string }>> = {};
+
 /** Only for an artwork that `isArtworkAvailable` accepts. */
 export function stillUrl(id: ArtworkId, dark: boolean): string {
     const urls = (STILLS[id] ?? LICENSED_STILLS[id])!;
@@ -290,4 +269,9 @@ export function stillUrl(id: ArtworkId, dark: boolean): string {
 export function thumbnailUrl(id: ArtworkId, dark: boolean): string {
     const urls = (THUMBNAILS[id] ?? LICENSED_THUMBNAILS[id])!;
     return dark ? urls.dark : urls.light;
+}
+
+export function plateUrl(id: ArtworkId, dark: boolean): string | undefined {
+    const urls = PLATES[id];
+    return dark ? urls?.dark : urls?.light;
 }

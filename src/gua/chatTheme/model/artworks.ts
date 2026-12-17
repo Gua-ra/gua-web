@@ -36,14 +36,16 @@ interface ArtworkDefinition {
     readonly section: ArtworkSection;
     readonly bubble: BubbleId;
     readonly bubbleDark?: BubbleId;
-    /** The point of the image that stays on screen when it is cropped. */
+    /** The point that stays on screen when the artwork is cropped, the same in all its files. */
     readonly anchor: { readonly x: number; readonly y: number };
     /** Shown by builds that don't know the artwork. It goes on the wire, so it never changes once shipped. */
     readonly fallback: PresetId;
     /** Shader time of the still; a live artwork starts here so its first frame matches. */
     readonly stillTime?: number;
-    /** Set exactly for photos, which must show it wherever they are offered. */
+    /** Set exactly for photos. It shows under a preview of the photo and in the photo credits. */
     readonly credit?: PhotoCredit;
+    /** Set when the dark file is another photo; `credit` then covers only the light one. */
+    readonly creditDark?: PhotoCredit;
     /** Licensed for official builds only. Its files come from the private store, and other builds draw its fallback. */
     readonly restricted?: true;
 }
@@ -156,7 +158,6 @@ export const ARTWORKS = [
         anchor: { x: 0.5, y: 0.2 },
         fallback: "ocean",
     },
-    { id: "river-bends", section: "nature", bubble: "teal", anchor: { x: 0.5, y: 0.5 }, fallback: "mint" },
     {
         id: "highland-mist",
         section: "nature",
@@ -206,15 +207,7 @@ export const ARTWORKS = [
             sourceUrl:
                 "https://commons.wikimedia.org/wiki/File:Lagoon_in_curved_sanddunes%2C_Len%C3%A7%C3%B3is_Maranhenses.jpg",
         },
-    },
-    {
-        id: "photo-lencois-dunes",
-        section: "photos",
-        bubble: "blue",
-        bubbleDark: "purple",
-        anchor: { x: 0.35, y: 0.46 },
-        fallback: "graphite",
-        credit: {
+        creditDark: {
             author: "Gerda Arendt",
             licence: "CC0 1.0",
             sourceUrl:
@@ -303,42 +296,6 @@ export const ARTWORKS = [
         bubble: "blue",
         bubbleDark: "teal",
         anchor: { x: 0.45, y: 0.55 },
-        fallback: "sky",
-        credit: { author: "Sarah Lacerda", licence: "CC BY 4.0" },
-    },
-    {
-        id: "photo-yukon-sun",
-        section: "photos",
-        bubble: "orange",
-        bubbleDark: "blue",
-        anchor: { x: 0.5, y: 0.72 },
-        fallback: "sky",
-        credit: { author: "Sarah Lacerda", licence: "CC BY 4.0" },
-    },
-    {
-        id: "photo-yukon-forest",
-        section: "photos",
-        bubble: "green",
-        bubbleDark: "teal",
-        anchor: { x: 0.53, y: 0.68 },
-        fallback: "sky",
-        credit: { author: "Sarah Lacerda", licence: "CC BY 4.0" },
-    },
-    {
-        id: "photo-yukon-sled",
-        section: "photos",
-        bubble: "purple",
-        bubbleDark: "blue",
-        anchor: { x: 0.5, y: 0.62 },
-        fallback: "sky",
-        credit: { author: "Sarah Lacerda", licence: "CC BY 4.0" },
-    },
-    {
-        id: "photo-yukon-sled-2",
-        section: "photos",
-        bubble: "teal",
-        bubbleDark: "purple",
-        anchor: { x: 0.5, y: 0.7 },
         fallback: "sky",
         credit: { author: "Sarah Lacerda", licence: "CC BY 4.0" },
     },
@@ -455,8 +412,20 @@ export type Artwork = ArtworkDefinition & { readonly id: ArtworkId };
 
 const BY_ID = new Map<string, Artwork>(ARTWORKS.map((artwork) => [artwork.id, artwork]));
 
+/** Retired ids that stored themes still hold, each shown as the artwork that replaced it. Must match the manifest. */
+export const ARTWORK_ALIASES: ReadonlyMap<string, ArtworkId> = new Map<string, ArtworkId>([
+    ["photo-lencois-dunes", "photo-lencois-lagoon"],
+    ["photo-yukon-sun", "photo-yukon-trail"],
+    ["photo-yukon-forest", "photo-yukon-trail"],
+    ["photo-yukon-sled", "photo-yukon-trail"],
+    ["photo-yukon-sled-2", "photo-yukon-trail"],
+]);
+
+/** Takes an id from the wire, which may be a retired one. */
 export function findArtwork(id: unknown): Artwork | undefined {
-    return typeof id === "string" ? BY_ID.get(id) : undefined;
+    if (typeof id !== "string") return undefined;
+    const replacement = ARTWORK_ALIASES.get(id);
+    return BY_ID.get(id) ?? (replacement && getArtwork(replacement));
 }
 
 export function getArtwork(id: ArtworkId): Artwork {
@@ -467,7 +436,7 @@ export function isLive(artwork: Artwork): boolean {
     return artwork.section === "live";
 }
 
-/** A photo has one image for both appearances, so dark mode dims it like a user's own photo. */
+/** Dark mode dims every photo like a user's own, also one with a file of its own for dark mode. */
 export function darkDim(artwork: Artwork): number | undefined {
     return artwork.credit ? PHOTO_DEFAULT_DIM : undefined;
 }
@@ -481,6 +450,7 @@ export function artworksIn(section: ArtworkSection): Artwork[] {
     return ARTWORKS.filter((artwork) => artwork.section === section && isArtworkAvailable(artwork));
 }
 
-export function photoCredits(): { id: ArtworkId; credit: PhotoCredit }[] {
-    return artworksIn("photos").flatMap(({ id, credit }) => (credit ? [{ id, credit }] : []));
+/** The credit of the file shown in this appearance. */
+export function creditFor(artwork: Artwork, dark: boolean): PhotoCredit | undefined {
+    return dark ? (artwork.creditDark ?? artwork.credit) : artwork.credit;
 }
