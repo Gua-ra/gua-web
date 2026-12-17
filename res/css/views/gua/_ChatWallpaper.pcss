@@ -285,6 +285,11 @@ Please see LICENSE files in the repository root for full details.
         margin-block: -3px;
     }
 
+    /* The capsule reaches 5px above its tile, so the stock gap would leave it against the message above. */
+    .mx_EventTile[data-layout="bubble"][data-self="false"]:has(> .mx_DisambiguatedProfile) {
+        margin-top: 9px;
+    }
+
     .mx_EventTile_receiptSent,
     .mx_EventTile_receiptSending,
     .mx_ReactionsRow_addReactionButton {
