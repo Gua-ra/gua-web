@@ -13,6 +13,7 @@ import { stillUrl, thumbnailUrl } from "../model/artworkAssets";
 import { presetBackground } from "../model/presetFill";
 import { isGradient, presetFill } from "../model/presets";
 import { availableWallpaper, type Wallpaper } from "../model/types";
+import { LiveThumbnail } from "../live/LiveThumbnails";
 import { LiveWallpaperCanvas } from "../live/LiveWallpaperCanvas";
 import { type SendPulse, type WallpaperMotion } from "../live/timing";
 import { type Appearance } from "../state/useAppearance";
@@ -112,6 +113,9 @@ function WallpaperFill(props: FillProps): JSX.Element {
                             height={size.height}
                             {...live}
                         />
+                    )}
+                    {thumbnail && isLive(artwork) && (
+                        <LiveThumbnail artwork={artwork} dark={dark} width={size.width} height={size.height} />
                     )}
                     {!thumbnail && <Grain />}
                     <Scrim appearance={appearance} dim={darkDim(artwork)} />

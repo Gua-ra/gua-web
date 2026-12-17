@@ -60,6 +60,11 @@ Please see LICENSE files in the repository root for full details.
     user-select: none;
 }
 
+/* A tile's border changes the size of its canvas's box, so it is cropped like the still under it. */
+.mx_GuaWallpaper_liveThumbnail {
+    object-fit: cover;
+}
+
 .mx_GuaWallpaper_live {
     display: block;
 }
