@@ -5,14 +5,15 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
-import React, { type JSX, type MouseEvent, useMemo, useState } from "react";
+import React, { type JSX, type MouseEvent, useEffect, useMemo, useState } from "react";
 import { IconButton } from "@vector-im/compound-web";
 import SendSolidIcon from "@vector-im/compound-design-tokens/assets/web/icons/send-solid";
 
 import { _t } from "../../../languageHandler";
+import { stillUrl } from "../model/artworkAssets";
 import { bubbleColour } from "../model/bubbles";
 import { themeName } from "../model/names";
-import { type ChatTheme, photoCredit, shownBubble } from "../model/types";
+import { type ChatTheme, photoCredit, shownBubble, type Wallpaper } from "../model/types";
 import { SendPulse, type WallpaperMotion } from "../live/timing";
 import { WallpaperLayer } from "../render/WallpaperLayer";
 import { type Appearance } from "../state/useAppearance";
@@ -32,6 +33,16 @@ function compoundTheme({ dark, increasedContrast }: Appearance): string {
     return `cpd-theme-${dark ? "dark" : "light"}${increasedContrast ? "-hc" : ""}`;
 }
 
+/** Loads a photo's other file early, so its credit does not show over the old photo when the appearance changes. */
+function usePhotoPreload(wallpaper: Wallpaper, dark: boolean): void {
+    const photo = wallpaper.kind === "art" && photoCredit(wallpaper, dark) ? wallpaper.art : undefined;
+    useEffect(() => {
+        if (!photo) return;
+        const other = stillUrl(photo, !dark);
+        if (other !== stillUrl(photo, dark)) new Image().src = other;
+    }, [photo, dark]);
+}
+
 /**
  * The send button shows only while the artwork moves, not while reduced motion, a failed shader or slow frames hold
  * it still.
@@ -42,7 +53,8 @@ export function ChatThemePreview({ theme, appearance, live, localPhoto, onPhotoC
     const animates = live && isLiveWallpaper(theme.wallpaper);
     const liveOptions = useMemo(() => ({ inDialog: true, pulse, onMotion: setMotion }), [pulse]);
     const outgoing = bubbleColour(shownBubble(theme, appearance.dark), appearance.dark);
-    const credit = photoCredit(theme.wallpaper);
+    const credit = photoCredit(theme.wallpaper, appearance.dark);
+    usePhotoPreload(theme.wallpaper, appearance.dark);
 
     return (
         <>
@@ -50,7 +62,7 @@ export function ChatThemePreview({ theme, appearance, live, localPhoto, onPhotoC
                 className={`mx_GuaThemePreview ${compoundTheme(appearance)}`}
                 data-gua-wallpaper={theme.wallpaper.kind === "none" ? undefined : ""}
                 role="group"
-                aria-label={`${_t("gua|chat_theme|preview_label")}: ${themeName(theme, appearance.dark)}`}
+                aria-label={_t("gua|chat_theme|preview_label", { name: themeName(theme, appearance.dark) })}
             >
                 <WallpaperLayer
                     wallpaper={theme.wallpaper}

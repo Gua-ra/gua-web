@@ -51,11 +51,12 @@ function useCloseOnUnmount(bitmap: ImageBitmap): void {
 }
 
 export function ChatPhotoEditor({ screen, photo, onBack, onSaved }: Props): JSX.Element {
-    const { state, savePhoto } = screen;
+    const { state, confirmPhoto } = screen;
     const appearance = useAppearance();
     const [dim, setDim] = useState(PHOTO_DEFAULT_DIM);
     const [align, setAlign] = useState({ x: PHOTO_DEFAULT_ALIGN, y: PHOTO_DEFAULT_ALIGN });
     const [previewDark, setPreviewDark] = useState(appearance.dark);
+    const [confirming, setConfirming] = useState(false);
     const { saving, error, run } = useThemeSave();
     const frameRef = useRef<HTMLDivElement>(null);
     const drag = useRef<{ x: number; y: number; align: { x: number; y: number } } | null>(null);
@@ -83,10 +84,15 @@ export function ChatPhotoEditor({ screen, photo, onBack, onSaved }: Props): JSX.
         );
     };
 
-    const onSet = (): Promise<void> => run(() => savePhoto(photo, placement), onSaved);
+    const onSet = async (): Promise<void> => {
+        setConfirming(true);
+        const write = await confirmPhoto(photo, placement);
+        setConfirming(false);
+        if (write) await run(write, onSaved);
+    };
 
     return (
-        <ChatThemeSubView title={_t("gua|chat_theme|wallpaper")} onBack={onBack}>
+        <ChatThemeSubView title={_t("gua|chat_theme|wallpaper")} onBack={onBack} saving={saving}>
             <div
                 ref={frameRef}
                 className="mx_GuaPhotoEditor_frame"
@@ -172,15 +178,13 @@ export function ChatPhotoEditor({ screen, photo, onBack, onSaved }: Props): JSX.
                     />
                 </label>
             </Root>
-            <p className="mx_GuaThemePanel_note">
-                {state.mode === "chat"
-                    ? _t("gua|chat_theme|photo|note")
-                    : _t("gua|chat_theme|photo|default_local_note")}
-            </p>
+            {state.mode === "default" && (
+                <p className="mx_GuaThemePanel_note">{_t("gua|chat_theme|photo_caption_default")}</p>
+            )}
             <ChatThemeActions
                 setLabel={_t("gua|chat_theme|set")}
                 saving={saving}
-                disabled={!state.canChange}
+                disabled={!state.canChange || confirming}
                 error={error}
                 onCancel={onBack}
                 onSet={onSet}

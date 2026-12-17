@@ -117,15 +117,20 @@ export function photoWallpaper(photo: PreparedPhoto, url: string, placement: Pho
     };
 }
 
+/** Users cannot delete an upload, so setting the same photo again after a failure reuses its first copy. */
+const uploadedUrls = new WeakMap<PreparedPhoto, string>();
+
 /** Unencrypted, so every member of the chat and every device of the user can show it. */
 export async function uploadPhoto(
     client: MatrixClient,
     photo: PreparedPhoto,
     placement: PhotoPlacement,
 ): Promise<PhotoWallpaper> {
-    const { content_uri: url } = await client.uploadContent(photo.blob, {
-        type: PHOTO_MIMETYPE,
-        includeFilename: false,
-    });
+    let url = uploadedUrls.get(photo);
+    if (url === undefined) {
+        const uploaded = await client.uploadContent(photo.blob, { type: PHOTO_MIMETYPE, includeFilename: false });
+        url = uploaded.content_uri;
+        uploadedUrls.set(photo, url);
+    }
     return photoWallpaper(photo, url, placement);
 }
