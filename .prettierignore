@@ -46,5 +46,8 @@ res/jitsi_external_api.min.js
 /playwright/logs/
 /playwright/snapshots/
 
+# Shared with the other Gua clients and kept byte-identical
+/test/unit-tests/gua/messages/fixtures/
+
 # Golden vectors copied byte for byte from gua-resolver
 /test/unit-tests/gua/resolver/verification/fixtures/
