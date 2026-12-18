@@ -18,6 +18,7 @@ import {
 } from "../../../../src/gua/chatTheme/state/defaultChatTheme";
 import { loadLocalDefaultPhotoBlob } from "../../../../src/gua/chatTheme/state/localDefaultPhoto";
 import { sendChatTheme, useRoomChatTheme } from "../../../../src/gua/chatTheme/state/roomChatTheme";
+import { ARTWORK_ALIASES } from "../../../../src/gua/chatTheme/model/artworks";
 import { makeTheme, type PhotoWallpaper, presetTheme, STOCK } from "../../../../src/gua/chatTheme/model/types";
 import { onLoggedOut } from "../../../../src/Lifecycle";
 import { idbClear, idbLoad, idbSave } from "../../../../src/utils/StorageAccess";
@@ -163,6 +164,20 @@ describe("personal default theme", () => {
         await DefaultChatThemeStore.for(client).edit(GREEN);
         expect(JSON.stringify(jest.mocked(client.setAccountData).mock.calls[0][1])).toBe(KEEPS_FUTURE_ART);
     });
+
+    it.each([...ARTWORK_ALIASES])(
+        "shows the retired %s as %s and keeps its id when the bubble changes",
+        async (art, id) => {
+            stored = accountData({ v: 1, kind: "art", art, bubble: "blue", fallback_preset: "mint" });
+            jest.spyOn(client, "setAccountData").mockResolvedValue({});
+            const store = DefaultChatThemeStore.for(client);
+            expect(store.theme.wallpaper).toEqual({ kind: "art", art: id });
+            await store.edit(GREEN);
+            expect(JSON.stringify(jest.mocked(client.setAccountData).mock.calls[0][1])).toBe(
+                `{"art":"${art}","bubble":"green","fallback_preset":"mint","kind":"art","v":1}`,
+            );
+        },
+    );
 
     it("never writes a photo without an mxc url", async () => {
         jest.spyOn(client, "setAccountData").mockResolvedValue({});

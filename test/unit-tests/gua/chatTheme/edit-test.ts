@@ -160,4 +160,14 @@ describe("chat theme edits", () => {
         expect(isReadableContent({ v: 1, kind: "art", art: "future-artwork", fallback_preset: "night" })).toBe(false);
         expect(isReadableContent({ v: 1, kind: "photo", photo: { url: "https://example.org/a.jpg" } })).toBe(false);
     });
+
+    it("reads a retired artwork id that has a replacement, and no other unlisted id", () => {
+        const isReadable = (art: unknown, v = 1): boolean =>
+            isReadableContent({ v, kind: "art", art, fallback_preset: "sky" });
+        expect(isReadable("photo-yukon-sun")).toBe(true);
+        expect(isReadable("photo-yukon-sun", 2)).toBe(false);
+        for (const art of ["Photo-Yukon-Sun", "river-bends", "constructor", ["photo-yukon-sun"]]) {
+            expect([art, isReadable(art)]).toEqual([art, false]);
+        }
+    });
 });

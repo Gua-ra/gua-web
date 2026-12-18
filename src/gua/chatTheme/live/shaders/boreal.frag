@@ -44,6 +44,12 @@ float iv(vec2 c){return ivx(ihm(c.x),c.y);}
 // vnoise on the exact hash, so no lattice value can jump between 0 and 1 where the GPU fuses.
 float ivnoise(vec2 p){vec2 i=floor(p);vec2 f=fract(p);f=f*f*(3.0-2.0*f);float a=ihm(i.x);float b=ihm(i.x+1.0);
   return mix(mix(ivx(a,i.y),ivx(b,i.y),f.x),mix(ivx(a,i.y+1.0),ivx(b,i.y+1.0),f.x),f.y)/1019.0;}
+// Sizes in device pixels are the Lab preview's, 1720 pixels tall. Frames 1200 pixels or taller draw them unchanged.
+// Shorter frames, such as gallery tiles, scale them down, reaching the still's scale at 600 pixels and below.
+float dotScale(){return min(1.0,max(u_res.y/1720.0,(u_res.y-600.0)/600.0*(1.0-600.0/1720.0)+600.0/1720.0));}
+// A dot scaled below the floor is drawn at the floor and dimmed by the area it lost. smin keeps a dot from shrinking
+// past that scale. x: radius, y: gain.
+vec2 dotSize(float r,float smin){float s=max(dotScale(),smin);float rs=r*s;float re=max(rs,1.2*clamp(2.0-2.0*s,0.0,1.0));return vec2(re,re>rs?rs*rs/(re*re):1.0);}
 float flakes(vec2 q,vec2 o,float t,float asp){
   float acc=0.0;
   for(int i=0;i<3;i++){
@@ -60,10 +66,11 @@ float flakes(vec2 q,vec2 o,float t,float asp){
     float n=iv(vec2(id.x+fi*307.0,id.y-64.0*floor(id.y*0.015625)-32.0));
     float h=n/1019.0;
     vec2 jo=(ih2(n)-0.5)*0.6;
-    float rpx=mix(3.4,1.4,fi*0.5)*(0.7+0.6*h);
+    vec2 dsz=dotSize(mix(3.4,1.4,fi*0.5)*(0.7+0.6*h),0.5);
+    float rpx=dsz.x;
     float r=length(f-jo)*u_res.y/sc;
     float on=step(0.62-0.55*exp(-od*6.0)*u_pulse,h);
-    acc+=on*smoothstep(rpx,rpx*0.2,r)*(1.0-fi*0.22);
+    acc+=on*smoothstep(rpx,rpx*0.2,r)*(1.0-fi*0.22)*dsz.y;
   }
   return acc;
 }
@@ -231,7 +238,8 @@ void main(){
     float tw=0.6+0.4*sin(6.2831853*fract(tc*floor(229.0+430.0*h))+h*40.0);
     float sb=fract(h*13.0);
     float sr=length(f-jo*0.7)*u_res.y/70.0;
-    float st=step(0.925,h)*smoothstep(1.1+1.3*sb,0.3,sr)*tw*(0.45+0.55*sb);
+    vec2 ssz=dotSize(1.1+1.3*sb,0.0);
+    float st=step(0.925,h)*smoothstep(ssz.x,0.3,sr)*tw*(0.45+0.55*sb)*ssz.y;
     col+=st*0.55*smoothstep(0.2,0.42,q.y)*exp(-1.3*lum);
     col+=tm;
   }

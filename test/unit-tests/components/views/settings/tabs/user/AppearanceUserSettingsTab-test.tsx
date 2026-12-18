@@ -31,12 +31,12 @@ describe("AppearanceUserSettingsTab", () => {
 
         it("shows the default chat theme only with chat themes", async () => {
             const { unmount } = render(<AppearanceUserSettingsTab />, withClientContextRenderOptions(client));
-            expect(screen.queryByRole("heading", { name: "Chat theme" })).not.toBeInTheDocument();
+            expect(screen.queryByRole("heading", { name: "Chat themes" })).not.toBeInTheDocument();
             unmount();
 
             overrideSettings(() => ({ feature_gua_chat_themes: true }));
             render(<AppearanceUserSettingsTab />, withClientContextRenderOptions(client));
-            expect(await screen.findByRole("heading", { name: "Chat theme" })).toBeInTheDocument();
+            expect(await screen.findByRole("heading", { name: "Chat themes" })).toBeInTheDocument();
             expect(await screen.findByText("Classic")).toBeInTheDocument();
         });
 

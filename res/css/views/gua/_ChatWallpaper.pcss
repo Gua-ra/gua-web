@@ -60,6 +60,11 @@ Please see LICENSE files in the repository root for full details.
     user-select: none;
 }
 
+/* A tile's border changes the size of its canvas's box, so it is cropped like the still under it. */
+.mx_GuaWallpaper_liveThumbnail {
+    object-fit: cover;
+}
+
 .mx_GuaWallpaper_live {
     display: block;
 }
@@ -278,6 +283,11 @@ Please see LICENSE files in the repository root for full details.
     .mx_EventTile[data-layout="bubble"][data-self="false"] > .mx_DisambiguatedProfile {
         margin-inline-start: -8px;
         margin-block: -3px;
+    }
+
+    /* The capsule reaches 5px above its tile, so the stock gap would leave it against the message above. */
+    .mx_EventTile[data-layout="bubble"][data-self="false"]:has(> .mx_DisambiguatedProfile) {
+        margin-top: 9px;
     }
 
     .mx_EventTile_receiptSent,

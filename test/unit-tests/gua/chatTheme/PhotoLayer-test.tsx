@@ -8,7 +8,7 @@ Please see LICENSE files in the repository root for full details.
 import "core-js/stable/structured-clone";
 import "fake-indexeddb/auto";
 import React from "react";
-import { act, fireEvent, render, screen, waitFor } from "jest-matrix-react";
+import { act, fireEvent, render, screen, waitFor, within } from "jest-matrix-react";
 import { type MatrixClient, Room } from "matrix-js-sdk/src/matrix";
 import { logger } from "matrix-js-sdk/src/logger";
 
@@ -19,7 +19,7 @@ import { ChatPhotoEditor } from "../../../../src/gua/chatTheme/ui/ChatPhotoEdito
 import { type PreparedPhoto } from "../../../../src/gua/chatTheme/ui/photo/preparePhoto";
 import { useThemeScreen } from "../../../../src/gua/chatTheme/ui/useThemeScreen";
 import { idbClear, idbLoad, idbSave } from "../../../../src/utils/StorageAccess";
-import { stubClient, withClientContextRenderOptions } from "../../../test-utils";
+import { clearAllModals, stubClient, withClientContextRenderOptions } from "../../../test-utils";
 
 const BLURHASH = "LEHV6nWB2yk8pyo0adR*.7kCMdnj";
 
@@ -207,6 +207,7 @@ describe("photo wallpaper layer", () => {
 
     describe("editor", () => {
         let prepared: PreparedPhoto;
+        let onBack: jest.Mock;
         let onSaved: jest.Mock;
         let room: Room;
 
@@ -215,7 +216,7 @@ describe("photo wallpaper layer", () => {
                 <ChatPhotoEditor
                     screen={useThemeScreen(mode, room)}
                     photo={prepared}
-                    onBack={jest.fn()}
+                    onBack={onBack}
                     onSaved={onSaved}
                 />
             );
@@ -229,6 +230,7 @@ describe("photo wallpaper layer", () => {
                 blurhash: BLURHASH,
                 bitmap: fakeBitmap(2000, 1000),
             };
+            onBack = jest.fn();
             onSaved = jest.fn();
             room = new Room("!editor:example.org", client, "@me:example.org");
             jest.spyOn(room.currentState, "maySendStateEvent").mockReturnValue(true);
@@ -238,6 +240,8 @@ describe("photo wallpaper layer", () => {
             HTMLElement.prototype.setPointerCapture = jest.fn();
             window.PointerEvent ??= FakePointerEvent as unknown as typeof PointerEvent;
         });
+
+        afterEach(() => clearAllModals());
 
         const stored = (): Promise<Record<string, unknown> | undefined> => idbLoad("account", PHOTO_KEY);
 
@@ -260,8 +264,7 @@ describe("photo wallpaper layer", () => {
 
         it("keeps the default's photo on this device with the nudged placement and the dim, previewing the dim in dark", async () => {
             render(<Editor />, withClientContextRenderOptions(client));
-            expect(screen.getByText(/^This photo stays on this device/)).toBeInTheDocument();
-            expect(screen.queryByText("Background photos are not end-to-end encrypted.")).toBeNull();
+            expect(screen.getByText("Your photo stays on this device.")).toBeInTheDocument();
             fireEvent.click(screen.getByRole("button", { name: "Move the photo left" }));
             fireEvent.click(screen.getByRole("button", { name: "Move the photo up" }));
             fireEvent.change(screen.getByRole("slider", { name: "Dim in dark mode" }), { target: { value: "50" } });
@@ -277,6 +280,7 @@ describe("photo wallpaper layer", () => {
                     align: { x: 600, y: 600 },
                 }),
             );
+            expect(screen.queryByRole("dialog")).toBeNull();
             expect(client.uploadContent).not.toHaveBeenCalled();
             expect(client.setAccountData).not.toHaveBeenCalled();
         });
@@ -296,12 +300,35 @@ describe("photo wallpaper layer", () => {
             expect(await stored()).toEqual(expect.objectContaining({ align: { x: 400, y: 500 } }));
         });
 
-        it("uploads a chat's photo and sends it to the chat", async () => {
+        /** Presses Set in a chat and gives the confirmation it opens. */
+        async function askToShare(): Promise<HTMLElement> {
+            const set = screen.getByRole("button", { name: "Set" });
+            await waitFor(() => expect(set).not.toHaveAttribute("aria-disabled", "true"));
+            fireEvent.click(set);
+            return screen.findByRole("dialog", { name: "Share this wallpaper?" });
+        }
+
+        const pressShare = (dialog: HTMLElement): void => {
+            fireEvent.click(within(dialog).getByRole("button", { name: "Share wallpaper" }));
+        };
+
+        it("uploads a chat's photo and sends it to the chat only once Share wallpaper is pressed", async () => {
             render(<Editor mode="chat" />, withClientContextRenderOptions(client));
-            expect(screen.getByText("Background photos are not end-to-end encrypted.")).toBeInTheDocument();
-            expect(screen.queryByText(/^This photo stays on this device/)).toBeNull();
-            fireEvent.click(screen.getByRole("button", { name: "Set" }));
+            expect(screen.queryByText("Your photo stays on this device.")).toBeNull();
+            const dialog = await askToShare();
+            expect(dialog).toHaveAccessibleDescription(
+                "This photo will be shared with the chat without end-to-end encryption. " +
+                    "Changing the wallpaper won’t delete the uploaded photo.",
+            );
+            expect(screen.getByRole("button", { name: "Set" })).toHaveAttribute("aria-disabled", "true");
+            expect(client.uploadContent).not.toHaveBeenCalled();
+            expect(client.sendStateEvent).not.toHaveBeenCalled();
+
+            pressShare(dialog);
+            pressShare(dialog);
             await waitFor(() => expect(onSaved).toHaveBeenCalled());
+            expect(client.uploadContent).toHaveBeenCalledTimes(1);
+            expect(client.sendStateEvent).toHaveBeenCalledTimes(1);
             expect(client.uploadContent).toHaveBeenCalledWith(prepared.blob, {
                 type: "image/jpeg",
                 includeFilename: false,
@@ -313,6 +340,132 @@ describe("photo wallpaper layer", () => {
             );
             expect(await stored()).toBeUndefined();
             expect(client.setAccountData).not.toHaveBeenCalled();
+        });
+
+        it("says who can open a shared photo in a part that starts closed", async () => {
+            render(<Editor mode="chat" />, withClientContextRenderOptions(client));
+            const dialog = await askToShare();
+            const points = dialog.querySelectorAll("li");
+            expect(Array.from(points, (point) => point.textContent)).toEqual([
+                "Anyone signed in to Gua who has the photo’s link can open it.",
+                "Server administrators can see it.",
+                "People who join this chat later can see it.",
+                "It stays on the server until an administrator deletes it. You can’t delete it yourself.",
+            ]);
+            expect(points[0]).not.toBeVisible();
+            fireEvent.click(within(dialog).getByText("About photo privacy"));
+            expect(points[0]).toBeVisible();
+
+            fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+            await waitFor(() => expect(dialog).not.toBeInTheDocument());
+            const again = await askToShare();
+            expect(again.querySelector("li")).not.toBeVisible();
+        });
+
+        it.each([
+            ["Cancel", (dialog: HTMLElement) => within(dialog).getByRole("button", { name: "Cancel" }).click()],
+            ["Escape", (dialog: HTMLElement) => fireEvent.keyDown(dialog, { key: "Escape" })],
+            [
+                "a click outside",
+                () => {
+                    jest.spyOn(Date, "now").mockReturnValue(Date.now() + 501);
+                    screen.getByTestId("dialog-background").click();
+                },
+            ],
+        ])("goes back to the editor as it was on %s, with nothing uploaded, and asks again", async (_, dismiss) => {
+            render(<Editor mode="chat" />, withClientContextRenderOptions(client));
+            fireEvent.click(screen.getByRole("button", { name: "Move the photo left" }));
+            fireEvent.change(screen.getByRole("slider", { name: "Dim in dark mode" }), { target: { value: "50" } });
+            fireEvent.click(screen.getByRole("radio", { name: "Light" }));
+            const dialog = await askToShare();
+            act(() => void dismiss(dialog));
+            await waitFor(() => expect(dialog).not.toBeInTheDocument());
+
+            const set = screen.getByRole("button", { name: "Set" });
+            await waitFor(() => expect(set).not.toHaveAttribute("aria-disabled", "true"));
+            expect(client.uploadContent).not.toHaveBeenCalled();
+            expect(client.sendStateEvent).not.toHaveBeenCalled();
+            expect(onSaved).not.toHaveBeenCalled();
+            expect(prepared.bitmap.close).not.toHaveBeenCalled();
+            expect(screen.getByRole("slider", { name: "Dim in dark mode" })).toHaveValue("50");
+            expect(screen.getByRole("radio", { name: "Light" })).toBeChecked();
+
+            pressShare(await askToShare());
+            await waitFor(() => expect(onSaved).toHaveBeenCalled());
+            expect(jest.mocked(client.sendStateEvent).mock.calls[0][2]).toEqual(
+                expect.objectContaining({ photo: expect.objectContaining({ dim: 50, align: { x: 600, y: 500 } }) }),
+            );
+        });
+
+        it("keeps asking when the second click of a double click on Set lands outside the dialog", async () => {
+            render(<Editor mode="chat" />, withClientContextRenderOptions(client));
+            const dialog = await askToShare();
+            await act(async () => screen.getByTestId("dialog-background").click());
+            expect(dialog).toBeInTheDocument();
+            pressShare(dialog);
+            await waitFor(() => expect(onSaved).toHaveBeenCalled());
+        });
+
+        it("shares nothing when the second click of a double click on Set lands on Share wallpaper", async () => {
+            render(<Editor mode="chat" />, withClientContextRenderOptions(client));
+            const dialog = await askToShare();
+            const share = within(dialog).getByRole("button", { name: "Share wallpaper" });
+            fireEvent.click(share, { detail: 2 });
+            await act(async () => {});
+            expect(dialog).toBeInTheDocument();
+            expect(client.uploadContent).not.toHaveBeenCalled();
+            fireEvent.click(share, { detail: 1 });
+            await waitFor(() => expect(onSaved).toHaveBeenCalled());
+        });
+
+        it("cannot be left with Cancel or Back while the photo uploads", async () => {
+            let finish = (): void => {};
+            jest.spyOn(client, "uploadContent").mockReturnValue(
+                new Promise((resolve) => (finish = () => resolve({ content_uri: "mxc://gua.global/new" }))),
+            );
+            render(<Editor mode="chat" />, withClientContextRenderOptions(client));
+            const leave = [
+                screen.getByRole("button", { name: "Cancel" }),
+                screen.getByRole("button", { name: "Back" }),
+            ];
+            pressShare(await askToShare());
+            await waitFor(() => expect(client.uploadContent).toHaveBeenCalled());
+            for (const button of leave) {
+                expect(button).toHaveAttribute("aria-disabled", "true");
+                fireEvent.click(button);
+            }
+            expect(onBack).not.toHaveBeenCalled();
+            finish();
+            await waitFor(() => expect(onSaved).toHaveBeenCalled());
+        });
+
+        it("uploads nothing when the permission is gone by the time Share wallpaper is pressed", async () => {
+            render(<Editor mode="chat" />, withClientContextRenderOptions(client));
+            const dialog = await askToShare();
+            jest.spyOn(room.currentState, "maySendStateEvent").mockReturnValue(false);
+            pressShare(dialog);
+            expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t change the background. Try again.");
+            expect(client.uploadContent).not.toHaveBeenCalled();
+            expect(client.sendStateEvent).not.toHaveBeenCalled();
+            expect(onSaved).not.toHaveBeenCalled();
+        });
+
+        it("asks again after a refused theme change, then sends the photo it already uploaded", async () => {
+            jest.spyOn(client, "sendStateEvent").mockRejectedValueOnce(new Error("forbidden"));
+            render(<Editor mode="chat" />, withClientContextRenderOptions(client));
+            pressShare(await askToShare());
+            expect(await screen.findByRole("alert")).toBeInTheDocument();
+
+            fireEvent.click(screen.getByRole("button", { name: "Move the photo up" }));
+            pressShare(await askToShare());
+            await waitFor(() => expect(onSaved).toHaveBeenCalled());
+            expect(client.uploadContent).toHaveBeenCalledTimes(1);
+            expect(client.sendStateEvent).toHaveBeenCalledTimes(2);
+            expect(jest.mocked(client.sendStateEvent).mock.calls[1][2]).toEqual(
+                expect.objectContaining({
+                    photo: expect.objectContaining({ url: "mxc://gua.global/new", align: { x: 500, y: 600 } }),
+                }),
+            );
         });
 
         it("closes the photo once it is gone", async () => {

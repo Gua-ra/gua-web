@@ -24,6 +24,26 @@ describe("Modal", () => {
         expect(Modal.hasDialogs()).toBe(false);
     });
 
+    test("hasDialogOverStatic should tell a dialog over the static one from the static one alone", () => {
+        const props = { title: "Test dialog", description: "This is a test dialog" };
+        const open = (isPriority: boolean, isStatic: boolean) =>
+            Modal.createDialog(QuestionDialog, props, undefined, isPriority, isStatic);
+
+        open(false, false);
+        expect(Modal.hasDialogOverStatic()).toBe(false);
+        Modal.forceCloseAllModals();
+
+        open(false, true);
+        expect(Modal.hasDialogOverStatic()).toBe(false);
+        const above = open(false, false);
+        expect(Modal.hasDialogOverStatic()).toBe(true);
+        above.close();
+        expect(Modal.hasDialogOverStatic()).toBe(false);
+        open(true, false);
+        expect(Modal.hasDialogOverStatic()).toBe(true);
+        Modal.forceCloseAllModals();
+    });
+
     test("open modals should be closed on logout", async () => {
         const modal1OnFinished = jest.fn();
         const modal2OnFinished = jest.fn();

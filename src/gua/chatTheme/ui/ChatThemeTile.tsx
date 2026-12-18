@@ -7,13 +7,14 @@ Please see LICENSE files in the repository root for full details.
 
 import React, { type JSX, type ReactNode, useId } from "react";
 import classNames from "classnames";
+import BlockIcon from "@vector-im/compound-design-tokens/assets/web/icons/block";
 import CheckCircleSolidIcon from "@vector-im/compound-design-tokens/assets/web/icons/check-circle-solid";
 
 import { _t } from "../../../languageHandler";
 import { getArtwork, isLive } from "../model/artworks";
 import { bubbleColour } from "../model/bubbles";
-import { photoCreditText, themeName, wallpaperName } from "../model/names";
-import { type ChatTheme, photoCredit, shownBubble, type Wallpaper } from "../model/types";
+import { themeName, wallpaperName } from "../model/names";
+import { availableWallpaper, type ChatTheme, shownBubble, type Wallpaper } from "../model/types";
 import { WallpaperThumbnail } from "../render/WallpaperLayer";
 import { type Appearance } from "../state/useAppearance";
 
@@ -23,6 +24,11 @@ const TILE_HEIGHT = 182;
 
 export function isLiveWallpaper(wallpaper: Wallpaper): boolean {
     return wallpaper.kind === "art" && isLive(getArtwork(wallpaper.art));
+}
+
+function isPhotography(wallpaper: Wallpaper): boolean {
+    const shown = availableWallpaper(wallpaper);
+    return shown.kind === "art" && getArtwork(shown.art).section === "photos";
 }
 
 /**
@@ -63,6 +69,8 @@ interface TileProps {
     current?: boolean;
     disabled?: boolean;
     appearance: Appearance;
+    /** A low row with the name, in place of a tile with a sample. */
+    row?: boolean;
     onSelect: () => void;
 }
 
@@ -102,22 +110,22 @@ export function ThemeSample({
 }
 
 export function tileLabel(wallpaper: Wallpaper, bubbles: ChatTheme, dark: boolean, name?: string): string {
-    const label = name ?? (wallpaper.kind === "none" ? themeName(bubbles, dark) : wallpaperName(wallpaper));
-    if (isLiveWallpaper(wallpaper)) return `${label}, ${_t("gua|chat_theme|live_badge")}`;
-    const credit = photoCredit(wallpaper);
-    return credit ? `${label}, ${photoCreditText(credit)}` : label;
+    const parts = [name ?? (wallpaper.kind === "none" ? themeName(bubbles, dark) : wallpaperName(wallpaper))];
+    if (name && isPhotography(wallpaper)) parts.push(wallpaperName(wallpaper));
+    if (isLiveWallpaper(wallpaper)) parts.push(_t("gua|chat_theme|live_badge"));
+    return parts.join(", ");
 }
 
 export function ChatThemeTile(props: TileProps): JSX.Element {
-    const { group, wallpaper, bubbles, name, selected, checked, current, disabled, appearance, onSelect } = props;
+    const { group, wallpaper, bubbles, name, selected, checked, current, disabled, appearance, row, onSelect } = props;
     const label = tileLabel(wallpaper, bubbles, appearance.dark, name);
     const inputId = useId();
-    const credit = photoCredit(wallpaper);
     const tile = (
         <label
-            className={classNames("mx_GuaThemeTile", {
-                mx_GuaThemeTile_selected: selected,
-                mx_GuaThemeTile_disabled: disabled,
+            className={classNames(row ? "mx_GuaThemeRow" : "mx_GuaThemeTile", {
+                mx_GuaThemeRow_disabled: row && disabled,
+                mx_GuaThemeTile_selected: !row && selected,
+                mx_GuaThemeTile_disabled: !row && disabled,
             })}
         >
             <input
@@ -130,7 +138,16 @@ export function ChatThemeTile(props: TileProps): JSX.Element {
                 aria-label={current ? `${label}, ${_t("gua|chat_theme|current")}` : label}
                 onChange={onSelect}
             />
-            <ThemeSample wallpaper={wallpaper} bubbles={bubbles} name={name} appearance={appearance} />
+            {row ? (
+                <>
+                    <BlockIcon className="mx_GuaThemeRow_icon" aria-hidden={true} />
+                    <span className="mx_GuaThemeRow_name" aria-hidden={true}>
+                        {name}
+                    </span>
+                </>
+            ) : (
+                <ThemeSample wallpaper={wallpaper} bubbles={bubbles} name={name} appearance={appearance} />
+            )}
             {current && (
                 <span className="mx_GuaThemeTile_current" aria-hidden={true}>
                     {_t("gua|chat_theme|current")}
@@ -139,13 +156,12 @@ export function ChatThemeTile(props: TileProps): JSX.Element {
             {selected && <CheckCircleSolidIcon className="mx_GuaThemeTile_check" aria-hidden={true} />}
         </label>
     );
-    if (!credit) return tile;
+    if (!isPhotography(wallpaper)) return tile;
     return (
         <div className="mx_GuaThemeTile_photo">
             {tile}
             <label htmlFor={inputId} className="mx_GuaThemeTile_caption" aria-hidden={true}>
-                <span className="mx_GuaThemeTile_captionName">{wallpaperName(wallpaper)}</span>
-                {photoCreditText(credit)}
+                {wallpaperName(wallpaper)}
             </label>
         </div>
     );

@@ -21,7 +21,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
-import { THUMBNAIL_HASHES } from "./licensed-assets/restricted.mjs";
+import { stillFiles, THUMBNAIL_HASHES } from "./licensed-assets/restricted.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const WALLPAPERS = path.join(ROOT, "res/img/gua/wallpapers");
@@ -33,6 +33,7 @@ const ASSETS_MODULE = path.join(ROOT, "src/gua/chatTheme/model/artworkAssets.ts"
 const ANDROID_WALLPAPERS = "libraries/matrixui/src/main/assets/wallpapers";
 const ANDROID_FIXTURES = {
     "chat-background-fixtures.json": "libraries/chatbackground/api/src/test/resources",
+    "chat-theme-edit-fixtures.json": "libraries/chatbackground/api/src/test/resources",
     "chat-theme-precedence-fixtures.json": "libraries/chatbackground/api/src/test/resources",
     "live-wallpaper-motion-fixtures.json": "libraries/matrixui/src/test/resources",
 };
@@ -129,22 +130,23 @@ function mergeArtworks(main, extras) {
 }
 
 /** What the web reads of an entry. An app baked with `--images-only` lists no shader files. */
-function stillEntry({ files, sha256: hashes, ...artwork }) {
-    const stills = stillFiles({ files });
-    return { ...artwork, files: { light: files.light, dark: files.dark }, sha256: stills.map((f) => hashes[f]) };
+function pictureEntry({ files, sha256: hashes, ...artwork }) {
+    const pictures = [files.light, files.dark, files.plate_light, files.plate_dark];
+    return { ...artwork, files: pictures, sha256: pictures.map((f) => hashes[f]) };
 }
 
 /** Each app's manifest must appear in the merged one in the same order, with the same entries. */
 function compareWithApp(name, manifest, app) {
     const problems = [];
     if (!isDeepStrictEqual(app.noise, manifest.noise)) problems.push(`${name} has another noise tile`);
+    if (!isDeepStrictEqual(app.aliases, manifest.aliases)) problems.push(`${name} has other aliases`);
     const ids = new Set(app.artworks.map((artwork) => artwork.id));
     const merged = manifest.artworks.filter((artwork) => ids.has(artwork.id));
     const order = (artworks) => artworks.map((artwork) => artwork.id).join(" ");
     if (order(merged) !== order(app.artworks)) problems.push(`${name} has other artworks or another order`);
     for (const artwork of app.artworks) {
         const entry = merged.find((a) => a.id === artwork.id);
-        if (entry && !isDeepStrictEqual(stillEntry(entry), stillEntry(artwork))) {
+        if (entry && !isDeepStrictEqual(pictureEntry(entry), pictureEntry(artwork))) {
             problems.push(`${artwork.id} differs from ${name}`);
         }
     }
@@ -181,14 +183,15 @@ function thumbnail(cwebp, still) {
 
 const camel = (file) => path.basename(file, ".webp").replace(/-([a-z0-9])/g, (_, next) => next.toUpperCase());
 
-/** A photo has one file for both appearances. */
-const stillFiles = (artwork) => [...new Set([artwork.files.light, artwork.files.dark])];
+/** The light and dark pictures that the shader of some live artworks moves. */
+const plateFiles = ({ files }) => (files.plate_light ? [files.plate_light, files.plate_dark] : []);
 
 /** Writes the module exactly as Prettier formats it, so `prettier --check` passes. */
 function assetsModule(artworks) {
     const imports = [];
     const stills = [];
     const thumbnails = [];
+    const plates = [];
     for (const artwork of artworks.filter((a) => !a.restricted)) {
         for (const file of stillFiles(artwork)) {
             imports.push(`import ${camel(file)} from "../../../../res/img/gua/wallpapers/${file}";`);
@@ -200,6 +203,10 @@ function assetsModule(artworks) {
         const dark = camel(artwork.files.dark);
         stills.push(`    "${artwork.id}": { light: ${light}, dark: ${dark} },`);
         thumbnails.push(`    "${artwork.id}": { light: ${light}Thumbnail, dark: ${dark}Thumbnail },`);
+        const plate = plateFiles(artwork);
+        for (const file of plate)
+            imports.push(`import ${camel(file)} from "../../../../res/img/gua/wallpapers/${file}";`);
+        if (plate.length) plates.push(`    "${artwork.id}": { light: ${camel(plate[0])}, dark: ${camel(plate[1])} },`);
     }
     return [
         ...HEADER,
@@ -220,6 +227,11 @@ function assetsModule(artworks) {
         ...thumbnails,
         "};",
         "",
+        "/** The pictures that the shader of some live artworks moves, framed like the stills. */",
+        ["const PLATES: Partial<Record<ArtworkId, { light: string; dark: string }>> = {", ...plates, "};"].join(
+            plates.length ? "\n" : "",
+        ),
+        "",
         "/** Only for an artwork that `isArtworkAvailable` accepts. */",
         "export function stillUrl(id: ArtworkId, dark: boolean): string {",
         "    const urls = (STILLS[id] ?? LICENSED_STILLS[id])!;",
@@ -230,6 +242,11 @@ function assetsModule(artworks) {
         "export function thumbnailUrl(id: ArtworkId, dark: boolean): string {",
         "    const urls = (THUMBNAILS[id] ?? LICENSED_THUMBNAILS[id])!;",
         "    return dark ? urls.dark : urls.light;",
+        "}",
+        "",
+        "export function plateUrl(id: ArtworkId, dark: boolean): string | undefined {",
+        "    const urls = PLATES[id];",
+        "    return dark ? urls?.dark : urls?.light;",
         "}",
         "",
     ].join("\n");
@@ -285,6 +302,11 @@ async function main() {
                 wanted.set(path.join(WALLPAPERS, name), bytes);
                 wanted.set(path.join(THUMBNAILS, name), thumbnail(args.cwebp, still));
             }
+        }
+        for (const name of plateFiles(artwork)) {
+            const bytes = fs.readFileSync(path.join(dir, name));
+            if (sha256(bytes) !== artwork.sha256[name]) problems.push(`${name} does not match its sha256`);
+            wanted.set(path.join(WALLPAPERS, name), bytes);
         }
     }
     wanted.set(ASSETS_MODULE, Buffer.from(assetsModule(manifest.artworks), "utf8"));

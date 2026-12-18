@@ -5,12 +5,10 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
-export const LIVE_WALLPAPER_FPS = 30;
-const FRAME_MS = 1000 / LIVE_WALLPAPER_FPS;
+const LIVE_WALLPAPER_FPS = 30;
+export const LIVE_THUMBNAIL_FPS = 15;
 /** Allows for timer jitter, so 60, 90 and 120 Hz displays all draw every 33 ms and a 50 ms frame is not slow. */
 const FRAME_TOLERANCE_MS = 4;
-/** The frame loop's sleep after a drawn frame, ending one tolerance before the next frame is due. */
-export const LIVE_WALLPAPER_SLEEP_MS = FRAME_MS - 2 * FRAME_TOLERANCE_MS;
 
 /** Wraps the time before it loses float precision. */
 const TIME_PERIOD_SECONDS = 1800;
@@ -51,15 +49,30 @@ export class SendPulse {
     }
 }
 
-/** Advances only with drawn frames, at most 30 a second, so a pause freezes the frame. */
+/** Advances only with drawn frames, at most `fps` a second, so a pause freezes the frame. */
 export class LiveWallpaperClock {
     private elapsedMs = 0;
     private lastFrameMs?: number;
+    private readonly frameMs: number;
 
-    public constructor(private readonly stillTime: number) {}
+    public constructor(
+        private readonly stillTime: number,
+        fps = LIVE_WALLPAPER_FPS,
+    ) {
+        this.frameMs = 1000 / fps;
+    }
+
+    public get elapsedSeconds(): number {
+        return this.elapsedMs / 1000;
+    }
 
     public get time(): number {
-        return liveWallpaperTime(this.stillTime, this.elapsedMs / 1000);
+        return liveWallpaperTime(this.stillTime, this.elapsedSeconds);
+    }
+
+    /** How long a frame loop can sleep after a drawn frame, ending one tolerance before the next one is due. */
+    public get sleepMs(): number {
+        return this.frameMs - 2 * FRAME_TOLERANCE_MS;
     }
 
     /** The next frame starts from the current one, so time spent paused does not count. */
@@ -70,7 +83,7 @@ export class LiveWallpaperClock {
     public onFrame(frameMs: number): boolean {
         if (this.lastFrameMs !== undefined) {
             const delta = frameMs - this.lastFrameMs;
-            if (delta < FRAME_MS - FRAME_TOLERANCE_MS) return false;
+            if (delta < this.frameMs - FRAME_TOLERANCE_MS) return false;
             this.elapsedMs += delta;
         }
         this.lastFrameMs = frameMs;
@@ -79,21 +92,27 @@ export class LiveWallpaperClock {
 }
 
 const WATCHDOG_WINDOW_MS = 2000;
-/** Fewer frames would let one stray frame decide the percentile. */
-const WATCHDOG_MINIMUM_FRAMES = 10;
-const WATCHDOG_LIMIT_MS = (1.5 * 1000) / LIVE_WALLPAPER_FPS + FRAME_TOLERANCE_MS;
+/** With fewer frames one stray frame would decide the 90th percentile, so the median does. */
+const WATCHDOG_PERCENTILE_FRAMES = 10;
+const WATCHDOG_MEDIAN_FRAMES = 3;
 
 /**
- * Trips when the 90th percentile frame interval is over the limit in two windows close together: a sync or opening a
- * large room rarely stalls that long, a GPU that is too slow does. The first two frames are skipped while the browser
- * finishes the shader.
+ * Trips when the 90th percentile frame interval, or the median of a full window with few frames, is over the limit in
+ * two windows close together: a sync or opening a large room rarely stalls that long, a GPU that is too slow does. The
+ * first two frames are skipped while the browser finishes the shader.
  */
 export class FrameWatchdog {
     private frames: { endMs: number; durationMs: number }[] = [];
     private lastFrameMs?: number;
     private framesBeforeWindow = 2;
+    private windowStartMs = 0;
     private firstSlowWindowMs?: number;
     private tripped = false;
+    private readonly limitMs: number;
+
+    public constructor(fps = LIVE_WALLPAPER_FPS) {
+        this.limitMs = (1.5 * 1000) / fps + FRAME_TOLERANCE_MS;
+    }
 
     public onFrame(frameMs: number): boolean {
         if (this.tripped) return true;
@@ -101,24 +120,33 @@ export class FrameWatchdog {
         this.lastFrameMs = frameMs;
         if (this.framesBeforeWindow > 0) {
             this.framesBeforeWindow--;
+            this.windowStartMs = frameMs;
             return false;
         }
         this.frames.push({ endMs: frameMs, durationMs: frameMs - previous! });
         while (this.frames[0].endMs <= frameMs - WATCHDOG_WINDOW_MS) this.frames.shift();
-        if (this.frames.length < WATCHDOG_MINIMUM_FRAMES || this.percentile90() <= WATCHDOG_LIMIT_MS) return false;
+        if (!this.isWindowSlow(frameMs)) return false;
         const first = this.firstSlowWindowMs;
         if (first !== undefined && frameMs - first <= 2 * WATCHDOG_WINDOW_MS) {
             this.tripped = true;
         } else {
             this.firstSlowWindowMs = frameMs;
+            this.windowStartMs = frameMs;
             this.frames = [];
         }
         return this.tripped;
     }
 
-    private percentile90(): number {
+    private isWindowSlow(frameMs: number): boolean {
+        const count = this.frames.length;
+        if (count >= WATCHDOG_PERCENTILE_FRAMES) return this.percentile(0.9) > this.limitMs;
+        const isFull = frameMs - this.windowStartMs >= WATCHDOG_WINDOW_MS;
+        return isFull && count >= WATCHDOG_MEDIAN_FRAMES && this.percentile(0.5) > this.limitMs;
+    }
+
+    private percentile(fraction: number): number {
         const sorted = this.frames.map((f) => f.durationMs).sort((a, b) => a - b);
-        return sorted[Math.ceil(sorted.length * 0.9) - 1];
+        return sorted[Math.ceil(sorted.length * fraction) - 1];
     }
 }
 
