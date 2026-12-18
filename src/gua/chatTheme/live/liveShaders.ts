@@ -56,8 +56,8 @@ export const LIVE_SHADERS = new Map<ArtworkId, ShaderLoader>([
     ],
     ["pantanal", () => import(/* webpackChunkName: "gua-live-pantanal" */ "!!raw-loader!./shaders/pantanal.frag")],
     [
-        "currents-live",
-        () => import(/* webpackChunkName: "gua-live-currents-live" */ "!!raw-loader!./shaders/currents-live.frag"),
+        "glacier-lake",
+        () => import(/* webpackChunkName: "gua-live-glacier-lake" */ "!!raw-loader!./shaders/glacier-lake.frag"),
     ],
     ["boreal", () => import(/* webpackChunkName: "gua-live-boreal" */ "!!raw-loader!./shaders/boreal.frag")],
     ["lagoon", () => import(/* webpackChunkName: "gua-live-lagoon" */ "!!raw-loader!./shaders/lagoon.frag")],
@@ -65,6 +65,7 @@ export const LIVE_SHADERS = new Map<ArtworkId, ShaderLoader>([
         "sea-sparks",
         () => import(/* webpackChunkName: "gua-live-sea-sparks" */ "!!raw-loader!./shaders/sea-sparks.frag"),
     ],
+    ["moon-tide", () => import(/* webpackChunkName: "gua-live-moon-tide" */ "!!raw-loader!./shaders/moon-tide.frag")],
     [
         "tropic-dusk",
         () => import(/* webpackChunkName: "gua-live-tropic-dusk" */ "!!raw-loader!./shaders/tropic-dusk.frag"),

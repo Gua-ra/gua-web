@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
-import { type ArtworkId, getArtwork, isArtworkAvailable, type PhotoCredit } from "./artworks";
+import { type ArtworkId, creditFor, getArtwork, isArtworkAvailable, type PhotoCredit } from "./artworks";
 import { type BubbleId } from "./bubbles";
 import { type PresetId } from "./presets";
 
@@ -92,9 +92,9 @@ export function availableWallpaper(wallpaper: Wallpaper): Wallpaper {
     return isArtworkAvailable(artwork) ? wallpaper : { kind: "preset", preset: artwork.fallback };
 }
 
-export function photoCredit(wallpaper: Wallpaper): PhotoCredit | undefined {
+export function photoCredit(wallpaper: Wallpaper, dark: boolean): PhotoCredit | undefined {
     const shown = availableWallpaper(wallpaper);
-    return shown.kind === "art" ? getArtwork(shown.art).credit : undefined;
+    return shown.kind === "art" ? creditFor(getArtwork(shown.art), dark) : undefined;
 }
 
 export function presetTheme(preset: PresetId, bubble: BubbleId): ChatTheme {

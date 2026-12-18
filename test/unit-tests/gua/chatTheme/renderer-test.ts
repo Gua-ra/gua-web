@@ -5,11 +5,13 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
+import fs from "node:fs";
+import path from "node:path";
 import { logger } from "matrix-js-sdk/src/logger";
 
 import {
     CONTEXT_ATTRIBUTES,
-    hasShaderFailed,
+    hasArtworkFailed,
     LiveWallpaperRenderer,
     openContext,
     releaseContext,
@@ -18,8 +20,17 @@ import {
 const FRAG =
     "precision highp float;\nuniform vec2 u_res;\nvoid main(){gl_FragColor=vec4(gl_FragCoord.xy/u_res,0.0,1.0);}";
 
+const PLATE_FRAG = fs.readFileSync(path.join(__dirname, "fixtures/plate.frag"), "utf8");
+
+interface FakeOptions {
+    compiles?: boolean;
+    uniforms?: string[];
+    parallelAfterPolls?: number;
+    error?: number;
+}
+
 /** Records the renderer's calls. Each uniform location is its uniform's name. */
-function fakeGl(options: { compiles?: boolean; uniforms?: string[]; parallelAfterPolls?: number } = {}) {
+function fakeGl(options: FakeOptions = {}) {
     const calls: unknown[][] = [];
     const sources: string[] = [];
     let polls = 0;
@@ -40,6 +51,16 @@ function fakeGl(options: { compiles?: boolean; uniforms?: string[]; parallelAfte
         TRIANGLES: 6,
         COMPILE_STATUS: 7,
         LINK_STATUS: 8,
+        TEXTURE_2D: 9,
+        RGBA: 10,
+        UNSIGNED_BYTE: 11,
+        TEXTURE_MIN_FILTER: 12,
+        TEXTURE_MAG_FILTER: 13,
+        LINEAR: 14,
+        TEXTURE_WRAP_S: 15,
+        TEXTURE_WRAP_T: 16,
+        CLAMP_TO_EDGE: 17,
+        NO_ERROR: 0,
         drawingBufferWidth: 300,
         drawingBufferHeight: 600,
         createProgram: record("createProgram", {}),
@@ -86,6 +107,12 @@ function fakeGl(options: { compiles?: boolean; uniforms?: string[]; parallelAfte
         isContextLost: () => false,
         deleteProgram: record("deleteProgram"),
         deleteBuffer: record("deleteBuffer"),
+        createTexture: () => "texture",
+        bindTexture: record("bindTexture"),
+        texImage2D: record("texImage2D"),
+        texParameteri: record("texParameteri"),
+        getError: () => options.error ?? 0,
+        deleteTexture: record("deleteTexture"),
     };
     return { gl: gl as unknown as WebGLRenderingContext, calls, sources, loseContext };
 }
@@ -140,6 +167,61 @@ describe("LiveWallpaperRenderer", () => {
         ]);
     });
 
+    it("gives a shader its plate on texture unit 0, clamped and smooth, and draws as without one", async () => {
+        const { gl, calls, sources } = fakeGl();
+        const renderer = (await LiveWallpaperRenderer.create(gl, "silk", PLATE_FRAG, async () => {}))!;
+        expect(sources[1]).toContain("uniform sampler2D u_plate;");
+        expect(sources[1]).toContain("plate((gl_FragCoord+vec4(u_offset,0.0,0.0)).xy/u_res");
+
+        calls.length = 0;
+        const plate = {} as ImageBitmap;
+        renderer.setPlate(plate);
+        expect(calls).toEqual([
+            ["bindTexture", 9, "texture"],
+            ["texImage2D", 9, 0, 10, 10, 11, plate],
+            ["texParameteri", 9, 12, 14],
+            ["texParameteri", 9, 13, 14],
+            ["texParameteri", 9, 15, 17],
+            ["texParameteri", 9, 16, 17],
+        ]);
+        calls.length = 0;
+        renderer.draw({ resolution: [1, 2], offset: [0, 0], time: 0, dark: false, pulse: 0, origin: [0, 0] });
+        expect(calls.filter((call) => /[tT]ex/.test(String(call[0])))).toEqual([]);
+        renderer.dispose();
+        expect(calls).toContainEqual(["deleteTexture", "texture"]);
+    });
+
+    it("binds its own program, triangle and plate where several renderers share a context", async () => {
+        const { gl, calls } = fakeGl();
+        const renderer = (await create(gl))!;
+        calls.length = 0;
+        renderer.bind();
+        expect(calls).toEqual([
+            ["useProgram", {}],
+            ["bindBuffer", 3, {}],
+            ["vertexAttribPointer", 0, 2, 5, false, 0, 0],
+        ]);
+        renderer.setPlate({} as ImageBitmap);
+        calls.length = 0;
+        renderer.bind();
+        expect(calls).toContainEqual(["bindTexture", 9, "texture"]);
+    });
+
+    it("refuses a plate the GPU cannot take, but not for a lost context", async () => {
+        const { gl } = fakeGl({ error: 1281 });
+        const renderer = (await create(gl))!;
+        expect(() => renderer.setPlate({} as ImageBitmap)).toThrow("WebGL error 1281");
+        gl.isContextLost = () => true;
+        expect(() => renderer.setPlate({} as ImageBitmap)).not.toThrow();
+    });
+
+    it("builds nothing for a context that was released while it waited", async () => {
+        const { gl, calls } = fakeGl();
+        gl.isContextLost = () => true;
+        expect(await create(gl)).toBeNull();
+        expect(calls).toEqual([]);
+    });
+
     it("skips uniforms a shader does not use", async () => {
         const { gl, calls } = fakeGl({ uniforms: ["u_res", "u_offset"] });
         const renderer = (await create(gl))!;
@@ -153,17 +235,17 @@ describe("LiveWallpaperRenderer", () => {
 
     it("gives no context without WebGL", () => {
         expect(openContext(canvasWith(null))).toBeNull();
-        expect(hasShaderFailed("ipe")).toBe(false);
+        expect(hasArtworkFailed("ipe")).toBe(false);
     });
 
     it("keeps an artwork whose shader fails still for the session, logged once", async () => {
         const warn = jest.spyOn(logger, "warn").mockImplementation(() => {});
         expect(await create(fakeGl({ compiles: false }).gl, "boreal")).toBeNull();
-        expect(hasShaderFailed("boreal")).toBe(true);
+        expect(hasArtworkFailed("boreal")).toBe(true);
         expect(await create(fakeGl().gl, "boreal")).toBeNull();
         expect(warn).toHaveBeenCalledTimes(1);
         expect(warn.mock.calls[0][0]).toContain("ERROR: 0:1: bad shader");
-        expect(hasShaderFailed("lagoon")).toBe(false);
+        expect(hasArtworkFailed("lagoon")).toBe(false);
     });
 
     it("compiles the shader with its frame offset", async () => {
@@ -189,7 +271,7 @@ describe("LiveWallpaperRenderer", () => {
             lost = true;
         });
         expect(await renderer).toBeNull();
-        expect(hasShaderFailed("ipe")).toBe(false);
+        expect(hasArtworkFailed("ipe")).toBe(false);
     });
 
     it("frees its shaders once linked, its program when disposed, and the context when released", async () => {

@@ -178,6 +178,11 @@ export class ModalManager extends TypedEventEmitter<ModalManagerEvent, HandlerMa
         return !!this.priorityModal || !!this.staticModal || this.modals.length > 0;
     }
 
+    // Gua: whether a dialog covers the static one, which stays mounted under it.
+    public hasDialogOverStatic(): boolean {
+        return !!this.staticModal && (!!this.priorityModal || this.modals.length > 0);
+    }
+
     /**
      * DEPRECATED.
      * This is used only for tests. They should be using forceCloseAllModals but that

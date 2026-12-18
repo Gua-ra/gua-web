@@ -29,8 +29,8 @@ export default function ChatThemeDefaultSettings(): JSX.Element {
     const name = isStock(theme) ? _t("gua|chat_theme|classic") : themeName(theme, appearance.dark);
     return (
         <SettingsSubsection
-            heading={_t("gua|chat_theme|title")}
-            description={_t("gua|chat_theme|default_note")}
+            heading={_t("gua|chat_theme|settings_title")}
+            description={open ? undefined : _t("gua|chat_theme|default_note")}
             legacy={false}
         >
             <div className="mx_GuaThemeDefault">
@@ -50,7 +50,7 @@ export default function ChatThemeDefaultSettings(): JSX.Element {
                 </Button>
             </div>
             {open && (
-                <div id={panelId}>
+                <div id={panelId} className="mx_GuaThemeDefault_panel">
                     <ChatThemePanel mode="default" />
                 </div>
             )}

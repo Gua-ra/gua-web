@@ -8,7 +8,7 @@ Please see LICENSE files in the repository root for full details.
 import "core-js/stable/structured-clone";
 import "fake-indexeddb/auto";
 import React from "react";
-import { render, screen, waitFor } from "jest-matrix-react";
+import { fireEvent, render, screen, waitFor, within } from "jest-matrix-react";
 import { type MatrixClient, MatrixEvent } from "matrix-js-sdk/src/matrix";
 
 import ChatThemeDefaultSettings from "../../../../src/gua/chatTheme/ui/ChatThemeDefaultSettings";
@@ -49,5 +49,18 @@ describe("ChatThemeDefaultSettings", () => {
         const { container } = render(<ChatThemeDefaultSettings />, withClientContextRenderOptions(client));
         await waitFor(() => expect(screen.getByText("Sky")).toBeInTheDocument());
         expect(container.querySelector(".mx_GuaThemeTile .mx_GuaWallpaper_fill")).not.toBeNull();
+    });
+
+    it("explains the default once, above the closed panel and then inside the open one", async () => {
+        const note = "Set the default look for your chats. You can customize individual chats separately.";
+        render(<ChatThemeDefaultSettings />, withClientContextRenderOptions(client));
+        expect(await screen.findByText("Sky")).toBeInTheDocument();
+        expect(screen.getByText(note)).toBeInTheDocument();
+
+        const toggle = screen.getByRole("button", { name: "Change" });
+        fireEvent.click(toggle);
+        const panel = document.getElementById(toggle.getAttribute("aria-controls")!)!;
+        expect(within(panel).getByText(note)).toBeInTheDocument();
+        expect(screen.getAllByText(note)).toHaveLength(1);
     });
 });

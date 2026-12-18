@@ -145,7 +145,7 @@ test.describe("Chat themes", () => {
             v: 1,
         });
 
-        await pickTile(dialog, "Maned Wolf, Photo: Gil Myers, Smithsonian's National Zoo");
+        await pickTile(dialog, "Maned Wolf");
         await dialog.getByRole("button", { name: "Set theme" }).click();
         await expect(dialog.locator(".mx_GuaThemePanel_status")).toHaveText("Theme set");
         expect(await roomTheme(request, homeserver, user, roomId)).toEqual({
@@ -160,11 +160,11 @@ test.describe("Chat themes", () => {
         await dialog.getByRole("button", { name: "Photo: Gil Myers, Smithsonian's National Zoo · CC0 1.0" }).click();
         const credit = dialog.getByRole("listitem").filter({ hasText: /^Maned Wolf/ });
         await expect(credit).toContainText("Photo: Gil Myers, Smithsonian's National Zoo");
-        await expect(credit.getByRole("link", { name: "CC0 1.0" })).toHaveAttribute(
+        await expect(credit.getByRole("link", { name: "Maned Wolf, CC0 1.0" })).toHaveAttribute(
             "href",
             "https://creativecommons.org/publicdomain/zero/1.0/",
         );
-        await expect(credit.getByRole("link", { name: "Source" })).toHaveAttribute(
+        await expect(credit.getByRole("link", { name: "Maned Wolf, Source" })).toHaveAttribute(
             "href",
             "https://nationalzoo.si.edu/object/nzp_NZP-20160729-011GM",
         );
@@ -209,9 +209,7 @@ test.describe("Chat themes", () => {
         const dialog = await app.settings.openRoomSettings("Chat theme");
         await expect(dialog.getByRole("button", { name: "Wallpaper: Mint" })).toBeVisible();
         await expect(dialog.getByRole("group", { name: "Background preview: Mint" })).toBeVisible();
-        await expect(
-            dialog.getByRole("radio", { name: "Maned Wolf, Photo: Gil Myers, Smithsonian's National Zoo" }),
-        ).toHaveCount(1);
+        await expect(dialog.getByRole("radio", { name: "Maned Wolf", exact: true })).toHaveCount(1);
         await expect(dialog.getByRole("radio", { name: /Smiling Maned Wolf/ })).toHaveCount(0);
         await expect(dialog.getByText("Gabriel Bonfa")).toHaveCount(0);
         await dialog.getByRole("button", { name: "Photo credits" }).first().click();
@@ -244,11 +242,11 @@ test.describe("Chat themes", () => {
 
         const dialog = await app.settings.openRoomSettings("Chat theme");
         await expect(dialog.getByRole("button", { name: "Wallpaper: Smiling Maned Wolf" })).toBeVisible();
-        await expect(dialog.getByRole("radio", { name: "Smiling Maned Wolf, Foto: Gabriel Bonfa" })).toBeChecked();
+        await expect(dialog.getByRole("radio", { name: "Smiling Maned Wolf" })).toBeChecked();
         await dialog.getByRole("button", { name: "Foto: Gabriel Bonfa · All rights reserved" }).click();
         const credit = dialog.getByRole("listitem").filter({ hasText: "Smiling Maned Wolf" });
         await expect(credit).toContainText("Foto: Gabriel Bonfa");
-        await expect(credit.getByRole("link", { name: "All rights reserved" })).toHaveAttribute(
+        await expect(credit.getByRole("link", { name: "Smiling Maned Wolf, All rights reserved" })).toHaveAttribute(
             "href",
             "https://github.com/Gua-ra/gua-android/blob/develop/tools/wallpapers/licenses/LicenseRef-Gabriel-Bonfa-Photo.txt",
         );
@@ -264,7 +262,7 @@ test.describe("Chat themes", () => {
         await bobPage.getByRole("button", { name: "Informação da sala" }).first().click();
         await bobPage.locator(".mx_RightPanel").getByRole("menuitem", { name: "Configurações" }).click();
         await bobPage.locator(".mx_TabbedView_tabLabel", { hasText: "Tema da conversa" }).click();
-        await expect(bobPage.getByRole("radio", { name: "Lobo-guará sorrindo, Foto: Gabriel Bonfa" })).toBeChecked();
+        await expect(bobPage.getByRole("radio", { name: "Lobo-guará sorrindo" })).toBeChecked();
         await expect(
             bobPage.getByRole("button", { name: "Foto: Gabriel Bonfa · Todos os direitos reservados" }),
         ).toBeVisible();

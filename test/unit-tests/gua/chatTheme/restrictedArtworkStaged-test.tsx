@@ -101,42 +101,44 @@ describe("Smiling Maned Wolf in an official build", () => {
             fallback_preset: "mint",
         });
         const { container } = renderPanel();
-        const photos = screen.getByRole("radiogroup", { name: "Photos" });
-        expect(within(photos).getByRole("radio", { name: `Smiling Maned Wolf, ${CREDIT}` })).toBeChecked();
+        const photos = screen.getByRole("radiogroup", { name: "Photography" });
+        expect(within(photos).getByRole("radio", { name: "Smiling Maned Wolf" })).toBeChecked();
         expect(screen.getByRole("button", { name: "Wallpaper: Smiling Maned Wolf" })).toBeInTheDocument();
         const stills = Array.from(container.querySelectorAll<HTMLImageElement>("img.mx_GuaWallpaper_still"));
         expect(stills.map((img) => img.getAttribute("src"))).toContain("smiling-still.webp");
         expect(stills.map((img) => img.getAttribute("src"))).toContain("smiling-thumbnail.webp");
     });
 
-    it.each(LANGUAGES)("credits it exactly as its licence words it in $language", async ({ language, strings }) => {
-        await setLanguage(language);
-        setRoomTheme({
-            v: 1,
-            kind: "art",
-            art: "photo-maned-wolf-smiling",
-            bubble: "blue",
-            bubble_dark: "purple",
-            fallback_preset: "mint",
-        });
-        renderPanel();
-        const name = chatTheme(strings, "art|photo_maned_wolf_smiling");
-        const licence = chatTheme(strings, "photo_licence_all_rights_reserved");
-        const other = chatTheme(strings, "photo_credit").replace("%(author)s", "Gerda Arendt");
+    it.each(LANGUAGES)(
+        "credits it exactly as its licence words it in $language, but not on its tile",
+        async ({ language, strings }) => {
+            await setLanguage(language);
+            setRoomTheme({
+                v: 1,
+                kind: "art",
+                art: "photo-maned-wolf-smiling",
+                bubble: "blue",
+                bubble_dark: "purple",
+                fallback_preset: "mint",
+            });
+            renderPanel();
+            const name = chatTheme(strings, "art|photo_maned_wolf_smiling");
+            const licence = chatTheme(strings, "photo_licence_all_rights_reserved");
+            const tile = screen.getByRole("radio", { name });
+            expect(tile.closest(".mx_GuaThemeTile_photo")!.textContent).toBe(name);
 
-        const tile = screen.getByRole("radio", { name: `${name}, ${CREDIT}` });
-        expect(tile.closest(".mx_GuaThemeTile_photo")).toHaveTextContent(`${name}${CREDIT}`);
-        // Every other photo keeps the translated credit.
-        const lagoon = `${chatTheme(strings, "art|photo_lencois_lagoon")}, ${other}`;
-        expect(screen.getByRole("radio", { name: lagoon })).toBeInTheDocument();
-
-        const credit = screen.getByRole("button", { name: `${CREDIT} · ${licence}` });
-        fireEvent.click(credit);
-        const row = screen.getAllByRole("listitem").find((item) => item.textContent?.startsWith(name))!;
-        expect(within(row).getByText(CREDIT)).toBeInTheDocument();
-        expect(within(row).getByRole("link", { name: licence })).toHaveAttribute(
-            "href",
-            "https://github.com/Gua-ra/gua-android/blob/develop/tools/wallpapers/licenses/LicenseRef-Gabriel-Bonfa-Photo.txt",
-        );
-    });
+            const credit = screen.getByRole("button", { name: `${CREDIT} · ${licence}` });
+            fireEvent.click(credit);
+            const rows = screen.getAllByRole("listitem");
+            const row = rows.find((item) => item.textContent?.startsWith(name))!;
+            expect(within(row).getByText(CREDIT)).toBeInTheDocument();
+            // Every other photo keeps the translated credit.
+            const other = chatTheme(strings, "photo_credit").replace("%(author)s", "Thyrome");
+            expect(rows.some((item) => item.textContent?.includes(other))).toBe(true);
+            expect(within(row).getByRole("link", { name: `${name}, ${licence}` })).toHaveAttribute(
+                "href",
+                "https://github.com/Gua-ra/gua-android/blob/develop/tools/wallpapers/licenses/LicenseRef-Gabriel-Bonfa-Photo.txt",
+            );
+        },
+    );
 });
