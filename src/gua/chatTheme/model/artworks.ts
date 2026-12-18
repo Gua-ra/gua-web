@@ -99,11 +99,11 @@ export const ARTWORKS = [
     },
     { id: "pantanal", section: "live", bubble: "green", anchor: { x: 0.5, y: 0.38 }, fallback: "mint", stillTime: 24 },
     {
-        id: "currents-live",
+        id: "glacier-lake",
         section: "live",
-        bubble: "purple",
-        anchor: { x: 0.5, y: 0.5 },
-        fallback: "lavender",
+        bubble: "teal",
+        anchor: { x: 0.5, y: 0.35 },
+        fallback: "ocean",
         stillTime: 24,
     },
     {
@@ -132,6 +132,14 @@ export const ARTWORKS = [
         anchor: { x: 0.5, y: 0.3 },
         fallback: "aurora",
         stillTime: 0,
+    },
+    {
+        id: "moon-tide",
+        section: "live",
+        bubble: "blue",
+        anchor: { x: 0.5, y: 0.72 },
+        fallback: "ocean",
+        stillTime: 31,
     },
     {
         id: "tropic-dusk",
@@ -166,7 +174,6 @@ export const ARTWORKS = [
         anchor: { x: 0.5, y: 0.3 },
         fallback: "mint",
     },
-    { id: "glacier-lake", section: "nature", bubble: "teal", anchor: { x: 0.5, y: 0.35 }, fallback: "ocean" },
     {
         id: "canola-sky",
         section: "nature",
@@ -192,7 +199,6 @@ export const ARTWORKS = [
         anchor: { x: 0.5, y: 0.3 },
         fallback: "night",
     },
-    { id: "moon-tide", section: "nature", bubble: "blue", anchor: { x: 0.5, y: 0.72 }, fallback: "ocean" },
     { id: "guara", section: "nature", bubble: "green", anchor: { x: 0.78, y: 0.19 }, fallback: "mint" },
     {
         id: "photo-lencois-lagoon",
@@ -339,19 +345,6 @@ export const ARTWORKS = [
         },
     },
     {
-        id: "photo-nunavik-aurora",
-        section: "photos",
-        bubble: "purple",
-        bubbleDark: "pink",
-        anchor: { x: 0.5, y: 0.4 },
-        fallback: "mint",
-        credit: {
-            author: "Nicolas M. Perrault",
-            licence: "CC0 1.0",
-            sourceUrl: "https://commons.wikimedia.org/wiki/File:Aurora_Borealis_in_Kangiqsualujjaq.tif",
-        },
-    },
-    {
         id: "photo-lac-delage",
         section: "photos",
         bubble: "blue",
@@ -419,6 +412,8 @@ export const ARTWORK_ALIASES: ReadonlyMap<string, ArtworkId> = new Map<string, A
     ["photo-yukon-forest", "photo-yukon-trail"],
     ["photo-yukon-sled", "photo-yukon-trail"],
     ["photo-yukon-sled-2", "photo-yukon-trail"],
+    ["photo-nunavik-aurora", "photo-jasper-aurora"],
+    ["currents-live", "currents"],
 ]);
 
 /** Takes an id from the wire, which may be a retired one. */

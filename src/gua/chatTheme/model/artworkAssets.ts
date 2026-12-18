@@ -35,10 +35,14 @@ import pantanalLight from "../../../../res/img/gua/wallpapers/pantanal-light.web
 import pantanalLightThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/pantanal-light.webp";
 import pantanalDark from "../../../../res/img/gua/wallpapers/pantanal-dark.webp";
 import pantanalDarkThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/pantanal-dark.webp";
-import currentsLiveLight from "../../../../res/img/gua/wallpapers/currents-live-light.webp";
-import currentsLiveLightThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/currents-live-light.webp";
-import currentsLiveDark from "../../../../res/img/gua/wallpapers/currents-live-dark.webp";
-import currentsLiveDarkThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/currents-live-dark.webp";
+import pantanalPlateLight from "../../../../res/img/gua/wallpapers/pantanal-plate-light.webp";
+import pantanalPlateDark from "../../../../res/img/gua/wallpapers/pantanal-plate-dark.webp";
+import glacierLakeLight from "../../../../res/img/gua/wallpapers/glacier-lake-light.webp";
+import glacierLakeLightThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/glacier-lake-light.webp";
+import glacierLakeDark from "../../../../res/img/gua/wallpapers/glacier-lake-dark.webp";
+import glacierLakeDarkThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/glacier-lake-dark.webp";
+import glacierLakePlateLight from "../../../../res/img/gua/wallpapers/glacier-lake-plate-light.webp";
+import glacierLakePlateDark from "../../../../res/img/gua/wallpapers/glacier-lake-plate-dark.webp";
 import borealLight from "../../../../res/img/gua/wallpapers/boreal-light.webp";
 import borealLightThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/boreal-light.webp";
 import borealDark from "../../../../res/img/gua/wallpapers/boreal-dark.webp";
@@ -51,6 +55,12 @@ import seaSparksLight from "../../../../res/img/gua/wallpapers/sea-sparks-light.
 import seaSparksLightThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/sea-sparks-light.webp";
 import seaSparksDark from "../../../../res/img/gua/wallpapers/sea-sparks-dark.webp";
 import seaSparksDarkThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/sea-sparks-dark.webp";
+import moonTideLight from "../../../../res/img/gua/wallpapers/moon-tide-light.webp";
+import moonTideLightThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/moon-tide-light.webp";
+import moonTideDark from "../../../../res/img/gua/wallpapers/moon-tide-dark.webp";
+import moonTideDarkThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/moon-tide-dark.webp";
+import moonTidePlateLight from "../../../../res/img/gua/wallpapers/moon-tide-plate-light.webp";
+import moonTidePlateDark from "../../../../res/img/gua/wallpapers/moon-tide-plate-dark.webp";
 import tropicDuskLight from "../../../../res/img/gua/wallpapers/tropic-dusk-light.webp";
 import tropicDuskLightThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/tropic-dusk-light.webp";
 import tropicDuskDark from "../../../../res/img/gua/wallpapers/tropic-dusk-dark.webp";
@@ -67,10 +77,6 @@ import highlandMistLight from "../../../../res/img/gua/wallpapers/highland-mist-
 import highlandMistLightThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/highland-mist-light.webp";
 import highlandMistDark from "../../../../res/img/gua/wallpapers/highland-mist-dark.webp";
 import highlandMistDarkThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/highland-mist-dark.webp";
-import glacierLakeLight from "../../../../res/img/gua/wallpapers/glacier-lake-light.webp";
-import glacierLakeLightThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/glacier-lake-light.webp";
-import glacierLakeDark from "../../../../res/img/gua/wallpapers/glacier-lake-dark.webp";
-import glacierLakeDarkThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/glacier-lake-dark.webp";
 import canolaSkyLight from "../../../../res/img/gua/wallpapers/canola-sky-light.webp";
 import canolaSkyLightThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/canola-sky-light.webp";
 import canolaSkyDark from "../../../../res/img/gua/wallpapers/canola-sky-dark.webp";
@@ -87,10 +93,6 @@ import polarIceLight from "../../../../res/img/gua/wallpapers/polar-ice-light.we
 import polarIceLightThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/polar-ice-light.webp";
 import polarIceDark from "../../../../res/img/gua/wallpapers/polar-ice-dark.webp";
 import polarIceDarkThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/polar-ice-dark.webp";
-import moonTideLight from "../../../../res/img/gua/wallpapers/moon-tide-light.webp";
-import moonTideLightThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/moon-tide-light.webp";
-import moonTideDark from "../../../../res/img/gua/wallpapers/moon-tide-dark.webp";
-import moonTideDarkThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/moon-tide-dark.webp";
 import guaraLight from "../../../../res/img/gua/wallpapers/guara-light.webp";
 import guaraLightThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/guara-light.webp";
 import guaraDark from "../../../../res/img/gua/wallpapers/guara-dark.webp";
@@ -117,8 +119,6 @@ import photoLoneCanoe from "../../../../res/img/gua/wallpapers/photo-lone-canoe.
 import photoLoneCanoeThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/photo-lone-canoe.webp";
 import photoJasperAurora from "../../../../res/img/gua/wallpapers/photo-jasper-aurora.webp";
 import photoJasperAuroraThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/photo-jasper-aurora.webp";
-import photoNunavikAurora from "../../../../res/img/gua/wallpapers/photo-nunavik-aurora.webp";
-import photoNunavikAuroraThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/photo-nunavik-aurora.webp";
 import photoLacDelage from "../../../../res/img/gua/wallpapers/photo-lac-delage.webp";
 import photoLacDelageThumbnail from "../../../../res/img/gua/wallpapers/thumbnails/photo-lac-delage.webp";
 import photoQuebecIce from "../../../../res/img/gua/wallpapers/photo-quebec-ice.webp";
@@ -169,20 +169,19 @@ const STILLS: Partial<Record<ArtworkId, { light: string; dark: string }>> = {
     "ipe": { light: ipeLight, dark: ipeDark },
     "rain-on-glass": { light: rainOnGlassLight, dark: rainOnGlassDark },
     "pantanal": { light: pantanalLight, dark: pantanalDark },
-    "currents-live": { light: currentsLiveLight, dark: currentsLiveDark },
+    "glacier-lake": { light: glacierLakeLight, dark: glacierLakeDark },
     "boreal": { light: borealLight, dark: borealDark },
     "lagoon": { light: lagoonLight, dark: lagoonDark },
     "sea-sparks": { light: seaSparksLight, dark: seaSparksDark },
+    "moon-tide": { light: moonTideLight, dark: moonTideDark },
     "tropic-dusk": { light: tropicDuskLight, dark: tropicDuskDark },
     "dune-lagoons": { light: duneLagoonsLight, dark: duneLagoonsDark },
     "palm-coast": { light: palmCoastLight, dark: palmCoastDark },
     "highland-mist": { light: highlandMistLight, dark: highlandMistDark },
-    "glacier-lake": { light: glacierLakeLight, dark: glacierLakeDark },
     "canola-sky": { light: canolaSkyLight, dark: canolaSkyDark },
     "harbour-fog": { light: harbourFogLight, dark: harbourFogDark },
     "canyon-glow": { light: canyonGlowLight, dark: canyonGlowDark },
     "polar-ice": { light: polarIceLight, dark: polarIceDark },
-    "moon-tide": { light: moonTideLight, dark: moonTideDark },
     "guara": { light: guaraLight, dark: guaraDark },
     "photo-lencois-lagoon": { light: photoLencoisLagoonLight, dark: photoLencoisLagoonDark },
     "photo-gruta-azul": { light: photoGrutaAzul, dark: photoGrutaAzul },
@@ -194,7 +193,6 @@ const STILLS: Partial<Record<ArtworkId, { light: string; dark: string }>> = {
     "photo-peyto-lake": { light: photoPeytoLake, dark: photoPeytoLake },
     "photo-lone-canoe": { light: photoLoneCanoe, dark: photoLoneCanoe },
     "photo-jasper-aurora": { light: photoJasperAurora, dark: photoJasperAurora },
-    "photo-nunavik-aurora": { light: photoNunavikAurora, dark: photoNunavikAurora },
     "photo-lac-delage": { light: photoLacDelage, dark: photoLacDelage },
     "photo-quebec-ice": { light: photoQuebecIce, dark: photoQuebecIce },
     "photo-quebec-leaves": { light: photoQuebecLeaves, dark: photoQuebecLeaves },
@@ -217,20 +215,19 @@ const THUMBNAILS: Partial<Record<ArtworkId, { light: string; dark: string }>> = 
     "ipe": { light: ipeLightThumbnail, dark: ipeDarkThumbnail },
     "rain-on-glass": { light: rainOnGlassLightThumbnail, dark: rainOnGlassDarkThumbnail },
     "pantanal": { light: pantanalLightThumbnail, dark: pantanalDarkThumbnail },
-    "currents-live": { light: currentsLiveLightThumbnail, dark: currentsLiveDarkThumbnail },
+    "glacier-lake": { light: glacierLakeLightThumbnail, dark: glacierLakeDarkThumbnail },
     "boreal": { light: borealLightThumbnail, dark: borealDarkThumbnail },
     "lagoon": { light: lagoonLightThumbnail, dark: lagoonDarkThumbnail },
     "sea-sparks": { light: seaSparksLightThumbnail, dark: seaSparksDarkThumbnail },
+    "moon-tide": { light: moonTideLightThumbnail, dark: moonTideDarkThumbnail },
     "tropic-dusk": { light: tropicDuskLightThumbnail, dark: tropicDuskDarkThumbnail },
     "dune-lagoons": { light: duneLagoonsLightThumbnail, dark: duneLagoonsDarkThumbnail },
     "palm-coast": { light: palmCoastLightThumbnail, dark: palmCoastDarkThumbnail },
     "highland-mist": { light: highlandMistLightThumbnail, dark: highlandMistDarkThumbnail },
-    "glacier-lake": { light: glacierLakeLightThumbnail, dark: glacierLakeDarkThumbnail },
     "canola-sky": { light: canolaSkyLightThumbnail, dark: canolaSkyDarkThumbnail },
     "harbour-fog": { light: harbourFogLightThumbnail, dark: harbourFogDarkThumbnail },
     "canyon-glow": { light: canyonGlowLightThumbnail, dark: canyonGlowDarkThumbnail },
     "polar-ice": { light: polarIceLightThumbnail, dark: polarIceDarkThumbnail },
-    "moon-tide": { light: moonTideLightThumbnail, dark: moonTideDarkThumbnail },
     "guara": { light: guaraLightThumbnail, dark: guaraDarkThumbnail },
     "photo-lencois-lagoon": { light: photoLencoisLagoonLightThumbnail, dark: photoLencoisLagoonDarkThumbnail },
     "photo-gruta-azul": { light: photoGrutaAzulThumbnail, dark: photoGrutaAzulThumbnail },
@@ -242,7 +239,6 @@ const THUMBNAILS: Partial<Record<ArtworkId, { light: string; dark: string }>> = 
     "photo-peyto-lake": { light: photoPeytoLakeThumbnail, dark: photoPeytoLakeThumbnail },
     "photo-lone-canoe": { light: photoLoneCanoeThumbnail, dark: photoLoneCanoeThumbnail },
     "photo-jasper-aurora": { light: photoJasperAuroraThumbnail, dark: photoJasperAuroraThumbnail },
-    "photo-nunavik-aurora": { light: photoNunavikAuroraThumbnail, dark: photoNunavikAuroraThumbnail },
     "photo-lac-delage": { light: photoLacDelageThumbnail, dark: photoLacDelageThumbnail },
     "photo-quebec-ice": { light: photoQuebecIceThumbnail, dark: photoQuebecIceThumbnail },
     "photo-quebec-leaves": { light: photoQuebecLeavesThumbnail, dark: photoQuebecLeavesThumbnail },
@@ -257,7 +253,11 @@ const THUMBNAILS: Partial<Record<ArtworkId, { light: string; dark: string }>> = 
 };
 
 /** The pictures that the shader of some live artworks moves, framed like the stills. */
-const PLATES: Partial<Record<ArtworkId, { light: string; dark: string }>> = {};
+const PLATES: Partial<Record<ArtworkId, { light: string; dark: string }>> = {
+    "pantanal": { light: pantanalPlateLight, dark: pantanalPlateDark },
+    "glacier-lake": { light: glacierLakePlateLight, dark: glacierLakePlateDark },
+    "moon-tide": { light: moonTidePlateLight, dark: moonTidePlateDark },
+};
 
 /** Only for an artwork that `isArtworkAvailable` accepts. */
 export function stillUrl(id: ArtworkId, dark: boolean): string {
