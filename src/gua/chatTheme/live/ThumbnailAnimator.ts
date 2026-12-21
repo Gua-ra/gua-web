@@ -16,7 +16,13 @@ import { LIVE_SHADERS } from "./liveShaders";
 import { downloadPlate, setPlate } from "./plate";
 import { hasArtworkFailed, LiveWallpaperRenderer, openContext, releaseContext } from "./renderer";
 import { SlowFrameCheck, thumbnailSlowFrames, whileThumbnailStarts } from "./slowFrames";
-import { LIVE_THUMBNAIL_FPS, LiveWallpaperClock, liveWallpaperTime, type WallpaperMotion } from "./timing";
+import {
+    LIVE_THUMBNAIL_FPS,
+    LiveWallpaperClock,
+    liveWallpaperRestartOpacity,
+    liveWallpaperTime,
+    type WallpaperMotion,
+} from "./timing";
 
 /** More than a usual window shows, so that a grid does not mix moving and still tiles. */
 const MAX_ANIMATED_TILES = 16;
@@ -348,16 +354,18 @@ export class ThumbnailAnimator {
         const { canvasWidth, canvasHeight, resolution, offset } = tile.frame;
         if (canvas.width !== canvasWidth) canvas.width = canvasWidth;
         if (canvas.height !== canvasHeight) canvas.height = canvasHeight;
+        const stillTime = tile.artwork.stillTime ?? 0;
         renderer.bind();
         renderer.draw({
             resolution,
             offset,
-            time: liveWallpaperTime(tile.artwork.stillTime ?? 0, elapsedSeconds),
+            time: liveWallpaperTime(stillTime, elapsedSeconds),
             dark: tile.dark,
             pulse: 0,
             origin: [0, 0],
         });
         // The context keeps no frame, so the copy must follow in the same task.
         context.drawImage(canvas, 0, 0);
+        context.canvas.style.opacity = String(liveWallpaperRestartOpacity(stillTime, elapsedSeconds));
     }
 }

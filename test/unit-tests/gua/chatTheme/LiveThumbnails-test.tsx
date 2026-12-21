@@ -656,6 +656,21 @@ describe("LiveThumbnails", () => {
         expect(onMotion).toHaveBeenLastCalledWith("still");
     });
 
+    it("fades a tile through its still where its time wraps", async () => {
+        jest.replaceProperty(getArtwork("silk"), "stillTime", 1798);
+        const { container } = await start(["silk"]);
+        const opacity = (): number => Number(container.querySelector("canvas")!.style.opacity);
+        expect(opacity()).toBeGreaterThan(0.9);
+        await wait(500);
+        expect(opacity()).toBeGreaterThan(0.3);
+        expect(opacity()).toBeLessThan(0.7);
+        await wait(1000);
+        expect(opacity()).toBeGreaterThan(0.3);
+        expect(opacity()).toBeLessThan(0.7);
+        await wait(1000);
+        expect(opacity()).toBe(1);
+    });
+
     describe("with a plate", () => {
         let downloads: Map<string, (ok: boolean) => void>;
 
