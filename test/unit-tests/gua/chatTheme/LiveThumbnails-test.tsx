@@ -127,6 +127,16 @@ describe("LiveThumbnails", () => {
     });
 
     const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
+    /** Advances the frame loop until it waits on a requested frame, or sleeps in its timer with no frame requested. */
+    const untilLoopWaits = async (onFrame: boolean): Promise<void> => {
+        for (let i = 0; pendingFrames.size > 0 !== onFrame && i < 100; i++) await wait(1);
+        expect(pendingFrames.size > 0).toBe(onFrame);
+    };
+    /** A stop that misses the requested frame shows only in the first, one that misses the timer only in the second. */
+    const loopMoments: [string, boolean][] = [
+        ["while it waits on a frame", true],
+        ["while it sleeps between frames", false],
+    ];
     /** As the browser does when the setting changes while the page is open. */
     const preferReducedMotion = (prefers: boolean): void => {
         reducedMotion = prefers;
@@ -305,31 +315,35 @@ describe("LiveThumbnails", () => {
         expect(draws.map(({ time }) => time)).toContain(STILL.silk);
     });
 
-    it("cancels its frame loop once the last moving tile has scrolled out of view", async () => {
-        const { draws, container } = await start(["silk", "ipe"]);
-        const [silk, ipe] = tiles(container);
-        const requests = jest.mocked(window.requestAnimationFrame);
-        const cancels = jest.mocked(window.cancelAnimationFrame);
-        fireEvent.scroll(container);
-        show([silk], 0);
-        requests.mockClear();
-        await wait(1000);
-        expect(moving(container)).toEqual([1]);
-        expect(requests).toHaveBeenCalled();
+    it.each(loopMoments)(
+        "cancels its frame loop once the last moving tile has scrolled out of view, %s",
+        async (_, onFrame) => {
+            const { draws, container } = await start(["silk", "ipe"]);
+            const [silk, ipe] = tiles(container);
+            const requests = jest.mocked(window.requestAnimationFrame);
+            const cancels = jest.mocked(window.cancelAnimationFrame);
+            fireEvent.scroll(container);
+            show([silk], 0);
+            requests.mockClear();
+            await wait(1000);
+            expect(moving(container)).toEqual([1]);
+            expect(requests).toHaveBeenCalled();
 
-        cancels.mockClear();
-        fireEvent.scroll(container);
-        show([ipe], 0);
-        expect(moving(container)).toEqual([]);
-        expect(cancels).toHaveBeenCalled();
-        expect(pendingFrames.size).toBe(0);
+            await untilLoopWaits(onFrame);
+            cancels.mockClear();
+            fireEvent.scroll(container);
+            show([ipe], 0);
+            expect(moving(container)).toEqual([]);
+            expect(cancels).toHaveBeenCalled();
+            expect(pendingFrames.size).toBe(0);
 
-        requests.mockClear();
-        draws.length = 0;
-        await wait(5000);
-        expect(requests).not.toHaveBeenCalled();
-        expect(draws).toEqual([]);
-    });
+            requests.mockClear();
+            draws.length = 0;
+            await wait(5000);
+            expect(requests).not.toHaveBeenCalled();
+            expect(draws).toEqual([]);
+        },
+    );
 
     it("frees its context and draws no more when the screen closes", async () => {
         const { draws, contexts, unmount } = await start(["silk"]);
@@ -426,27 +440,31 @@ describe("LiveThumbnails", () => {
         expect(moving(container)).toEqual([]);
     });
 
-    it("cancels its frame loop and frees its context when reduced motion turns on while it is open", async () => {
-        const { draws, contexts, container } = await start(["silk", "ipe"]);
-        expect(moving(container)).toEqual([0, 1]);
-        expect(reducedMotionListeners.size).toBe(1);
-        const requests = jest.mocked(window.requestAnimationFrame);
-        const cancels = jest.mocked(window.cancelAnimationFrame);
-        cancels.mockClear();
+    it.each(loopMoments)(
+        "cancels its frame loop and frees its context when reduced motion turns on while it is open, %s",
+        async (_, onFrame) => {
+            const { draws, contexts, container } = await start(["silk", "ipe"]);
+            expect(moving(container)).toEqual([0, 1]);
+            expect(reducedMotionListeners.size).toBe(1);
+            const requests = jest.mocked(window.requestAnimationFrame);
+            const cancels = jest.mocked(window.cancelAnimationFrame);
 
-        preferReducedMotion(true);
-        expect(cancels).toHaveBeenCalled();
-        expect(pendingFrames.size).toBe(0);
-        expect(contexts[0].isLost()).toBe(true);
-        expect(moving(container)).toEqual([]);
+            await untilLoopWaits(onFrame);
+            cancels.mockClear();
+            preferReducedMotion(true);
+            expect(cancels).toHaveBeenCalled();
+            expect(pendingFrames.size).toBe(0);
+            expect(contexts[0].isLost()).toBe(true);
+            expect(moving(container)).toEqual([]);
 
-        requests.mockClear();
-        draws.length = 0;
-        await wait(5000);
-        expect(requests).not.toHaveBeenCalled();
-        expect(draws).toEqual([]);
-        expect(contexts).toHaveLength(1);
-    });
+            requests.mockClear();
+            draws.length = 0;
+            await wait(5000);
+            expect(requests).not.toHaveBeenCalled();
+            expect(draws).toEqual([]);
+            expect(contexts).toHaveLength(1);
+        },
+    );
 
     it("starts its tiles again at their stills when reduced motion turns off", async () => {
         const { draws, contexts, container } = await start(["silk", "ipe"]);
