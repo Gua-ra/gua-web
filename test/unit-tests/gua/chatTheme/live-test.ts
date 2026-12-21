@@ -12,6 +12,7 @@ import {
     FrameWatchdog,
     LIVE_THUMBNAIL_FPS,
     LiveWallpaperClock,
+    liveWallpaperRestartOpacity,
     liveWallpaperTime,
     SendPulse,
     sendPulse,
@@ -60,6 +61,12 @@ describe("live wallpaper timing", () => {
     it("starts at the still and wraps every 30 minutes", () => {
         expect(liveWallpaperTime(151, 0)).toBe(151);
         expect(liveWallpaperTime(151, 1700)).toBe(51);
+    });
+
+    it("fades through the still where the time wraps, and not at the start", () => {
+        const opacities = [0, 1799, 1799.75, 1800, 1800.5, 1801, 3599.5].map((t) => liveWallpaperRestartOpacity(0, t));
+        expect(opacities).toEqual([1, 1, 0.25, 0, 0.5, 1, 0.5]);
+        expect(liveWallpaperRestartOpacity(48, 1752)).toBe(0);
     });
 
     it("draws at most 30 frames a second, and a paused clock does not advance", () => {

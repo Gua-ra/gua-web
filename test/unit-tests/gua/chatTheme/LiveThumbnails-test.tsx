@@ -80,6 +80,7 @@ describe("LiveThumbnails", () => {
     /** Requested frames that have neither run nor been cancelled. */
     let pendingFrames: Set<number>;
     let reducedMotionListeners: Set<() => void>;
+    let pixelRatioListeners: Set<() => void>;
 
     beforeEach(() => {
         jest.useFakeTimers();
@@ -87,6 +88,7 @@ describe("LiveThumbnails", () => {
         reducedMotion = false;
         pendingFrames = new Set();
         reducedMotionListeners = new Set();
+        pixelRatioListeners = new Set();
         jest.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
             const id = window.setTimeout(
                 () => {
@@ -106,7 +108,11 @@ describe("LiveThumbnails", () => {
         jest.spyOn(CanvasRenderingContext2D.prototype, "drawImage").mockImplementation(() => {});
         window.IntersectionObserver = FakeIntersectionObserver as unknown as typeof IntersectionObserver;
         window.matchMedia = jest.fn((query: string) => {
-            const listeners = query.includes("reduced-motion") ? reducedMotionListeners : new Set();
+            const listeners = query.includes("reduced-motion")
+                ? reducedMotionListeners
+                : query.includes("resolution")
+                  ? pixelRatioListeners
+                  : new Set();
             return {
                 matches: reducedMotion && query.includes("reduced-motion"),
                 addEventListener: (_: string, listener: () => void) => listeners.add(listener),
@@ -222,7 +228,7 @@ describe("LiveThumbnails", () => {
         expect(contexts).toEqual([]);
     });
 
-    it("starts each tile at its own still and draws it 15 times a second, at one pixel per CSS pixel", async () => {
+    it("starts each tile at its own still and draws it 15 times a second", async () => {
         const { draws, container } = await start(["silk", "ipe"]);
         expect(draws[0]).toEqual({
             canvas: draws[0].canvas,
@@ -243,6 +249,13 @@ describe("LiveThumbnails", () => {
         expect(draws.length).toBeGreaterThanOrEqual(58);
         expect(draws.length).toBeLessThanOrEqual(62);
         expect(draws[2].time - draws[0].time).toBeCloseTo(1 / 15, 2);
+    });
+
+    it("draws a tile at the screen's own pixels", async () => {
+        jest.replaceProperty(window, "devicePixelRatio", 2);
+        const { draws, container } = await start(["silk"]);
+        expect(draws[0]).toMatchObject({ width: 168, height: 364, resolution: [168, 364] });
+        expect(container.querySelector("canvas")).toMatchObject({ width: 168, height: 364 });
     });
 
     it("uses one context for every tile, and builds a shader once for two tiles", async () => {
@@ -680,6 +693,25 @@ describe("LiveThumbnails", () => {
                 "silk-plate-light.webp",
                 expect.objectContaining({ resizeWidth: 84, resizeHeight: 182 }),
             );
+        });
+
+        it("decodes the plate again when the window moves to a screen with more pixels", async () => {
+            const { draws, container } = await start(["silk"]);
+            downloads.get("silk-plate-light.webp")!(true);
+            await wait(100);
+            jest.mocked(window.createImageBitmap).mockClear();
+
+            jest.replaceProperty(window, "devicePixelRatio", 2);
+            act(() => [...pixelRatioListeners].forEach((listener) => listener()));
+            show(tiles(container));
+            draws.length = 0;
+            await wait(100);
+            expect(window.createImageBitmap).toHaveBeenCalledTimes(1);
+            expect(window.createImageBitmap).toHaveBeenCalledWith(
+                "silk-plate-light.webp",
+                expect.objectContaining({ resizeWidth: 168, resizeHeight: 364 }),
+            );
+            expect(draws[0]).toMatchObject({ width: 168, height: 364, plate: { url: "silk-plate-light.webp" } });
         });
 
         it("binds each artwork's own plate before it draws", async () => {

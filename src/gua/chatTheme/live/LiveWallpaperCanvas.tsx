@@ -175,7 +175,9 @@ export function LiveWallpaperCanvas(props: Props): JSX.Element {
     useLayoutEffect(() => {
         drawRef.current = (nowMs: number, animating: boolean): void => {
             const clock = clockRef.current;
-            if (!surface || !clock) return;
+            const wrapper = wrapperRef.current;
+            // The frame loop can outlive the element by a frame.
+            if (!surface || !clock || !wrapper) return;
             surface.renderer.draw({
                 resolution: live.resolution,
                 offset: live.offset,
@@ -184,6 +186,7 @@ export function LiveWallpaperCanvas(props: Props): JSX.Element {
                 pulse: animating && pulse ? pulse.at(nowMs) : 0,
                 origin: pulseOrigin(live, { left: 0, right: width, top: 0, bottom: height }),
             });
+            wrapper.style.opacity = String(clock.restartOpacity);
             setHasDrawn(true);
         };
     });

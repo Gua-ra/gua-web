@@ -75,6 +75,23 @@ describe("LiveWallpaperCanvas", () => {
         expect(canvas(container)!.style.opacity).toBe("1");
     });
 
+    it("fades through the still where its time wraps", async () => {
+        jest.useFakeTimers({ doNotFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
+        try {
+            fakeWebGl();
+            const { container } = await mount({ artwork: { ...silk, stillTime: 1798 } });
+            const frame = container.querySelector<HTMLElement>(".mx_GuaWallpaper_liveFrame")!;
+            const opacities = [0, 1500, 1000, 1000].map((ms) => {
+                act(() => jest.advanceTimersByTime(ms));
+                runFrame(performance.now());
+                return frame.style.opacity;
+            });
+            expect(opacities).toEqual(["1", "0.5", "0.5", "1"]);
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
     it("sleeps between drawn frames instead of waking every display frame", async () => {
         jest.useFakeTimers({ doNotFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
         try {

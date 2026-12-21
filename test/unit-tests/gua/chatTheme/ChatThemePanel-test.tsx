@@ -469,7 +469,8 @@ describe("ChatThemePanel", () => {
         expect(screen.getByRole("button", { name: "Choose a photo" })).not.toHaveAccessibleDescription();
         expect(screen.queryByText("This wallpaper is only visible on this device.")).toBeNull();
         fireEvent.click(screen.getByRole("button", { name: /^Wallpaper/ }));
-        expect(screen.getByText("This wallpaper is only visible on this device.")).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Choose a photo" })).not.toHaveAccessibleDescription();
+        expect(screen.queryByText("This wallpaper is only visible on this device.")).toBeNull();
         unmount();
 
         setRoomTheme({ v: 1, kind: "photo", photo });

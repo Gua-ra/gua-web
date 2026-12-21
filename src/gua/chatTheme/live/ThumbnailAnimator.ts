@@ -310,9 +310,11 @@ export class ThumbnailAnimator {
             if (!renderer) return null;
             renderers.set(id, renderer);
         }
-        if (plate && plates.get(id) !== key) {
-            if (!(await setPlate(renderer, id, plate, tile.frame.resolution, abort.signal))) return null;
-            plates.set(id, key);
+        const { resolution } = tile.frame;
+        const loaded = `${key} ${resolution}`;
+        if (plate && plates.get(id) !== loaded) {
+            if (!(await setPlate(renderer, id, plate, resolution, abort.signal))) return null;
+            plates.set(id, loaded);
         }
         return renderer;
     }

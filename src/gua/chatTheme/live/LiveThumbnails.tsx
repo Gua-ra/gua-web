@@ -18,6 +18,7 @@ import React, {
 
 import { type Artwork } from "../model/artworks";
 import { liveFrame } from "../model/layout";
+import { useDevicePixelRatio } from "../render/hooks";
 import { thumbnailSlowFrames } from "./slowFrames";
 import { ThumbnailAnimator } from "./ThumbnailAnimator";
 import { wallpaperMotion } from "./timing";
@@ -66,12 +67,12 @@ export function LiveThumbnail({
     height: number;
 }): JSX.Element | null {
     const animator = useContext(AnimatorContext);
+    const pixelRatio = useDevicePixelRatio();
     const ref = useRef<HTMLDivElement>(null);
     // Before the browser paints, so a tile never shows a frame of the other appearance.
     useLayoutEffect(() => {
-        // One render pixel per CSS pixel: half the native pixels of most screens.
-        const frame = liveFrame(width, height, artwork.anchor.x, artwork.anchor.y, 1);
+        const frame = liveFrame(width, height, artwork.anchor.x, artwork.anchor.y, pixelRatio);
         return animator?.add({ element: ref.current!, artwork, dark, frame });
-    }, [animator, artwork, dark, width, height]);
+    }, [animator, artwork, dark, width, height, pixelRatio]);
     return animator && <div ref={ref} className="mx_GuaWallpaper_liveFrame" />;
 }
