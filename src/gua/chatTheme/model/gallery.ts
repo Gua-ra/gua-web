@@ -22,16 +22,7 @@ export interface WallpaperGallerySection {
     wallpapers: Wallpaper[];
 }
 
-const FEATURED: ArtworkId[] = [
-    "silk",
-    "glacier-lake",
-    "glass-drops",
-    "currents",
-    "palm-coast",
-    "ipe",
-    "azulejo",
-    "paper",
-];
+const FEATURED: ArtworkId[] = ["glacier-lake", "highland-mist", "guara"];
 
 const SOLID_BUBBLES: [PresetId, BubbleId][] = [
     ["mint", "green"],

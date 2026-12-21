@@ -264,7 +264,7 @@ describe("photo wallpaper layer", () => {
 
         it("keeps the default's photo on this device with the nudged placement and the dim, previewing the dim in dark", async () => {
             render(<Editor />, withClientContextRenderOptions(client));
-            expect(screen.getByText("Your photo stays on this device.")).toBeInTheDocument();
+            expect(screen.getByText("This wallpaper is only visible on this device.")).toBeInTheDocument();
             fireEvent.click(screen.getByRole("button", { name: "Move the photo left" }));
             fireEvent.click(screen.getByRole("button", { name: "Move the photo up" }));
             fireEvent.change(screen.getByRole("slider", { name: "Dim in dark mode" }), { target: { value: "50" } });
@@ -314,7 +314,7 @@ describe("photo wallpaper layer", () => {
 
         it("uploads a chat's photo and sends it to the chat only once Share wallpaper is pressed", async () => {
             render(<Editor mode="chat" />, withClientContextRenderOptions(client));
-            expect(screen.queryByText("Your photo stays on this device.")).toBeNull();
+            expect(screen.queryByText("This wallpaper is only visible on this device.")).toBeNull();
             const dialog = await askToShare();
             expect(dialog).toHaveAccessibleDescription(
                 "This photo will be shared with the chat without end-to-end encryption. " +

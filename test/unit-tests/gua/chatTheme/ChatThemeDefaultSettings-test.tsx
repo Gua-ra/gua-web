@@ -52,7 +52,7 @@ describe("ChatThemeDefaultSettings", () => {
     });
 
     it("explains the default once, above the closed panel and then inside the open one", async () => {
-        const note = "Set the default look for your chats. You can customize individual chats separately.";
+        const note = "Choose a default theme for your chats. You can change it for any chat.";
         render(<ChatThemeDefaultSettings />, withClientContextRenderOptions(client));
         expect(await screen.findByText("Sky")).toBeInTheDocument();
         expect(screen.getByText(note)).toBeInTheDocument();

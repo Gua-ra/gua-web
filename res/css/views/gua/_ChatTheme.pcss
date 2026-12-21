@@ -81,10 +81,15 @@ Please see LICENSE files in the repository root for full details.
     background-color: $eventbubble-self-bg;
 }
 
-.mx_GuaThemePreview_send {
+.mx_GuaThemePreview_play {
     position: absolute;
     right: var(--cpd-space-3x);
     bottom: var(--cpd-space-3x);
+}
+
+/* Compound's secondary icon button draws its icon in icon-secondary. */
+.mx_GuaThemePreview .mx_GuaThemePreview_play svg {
+    color: var(--cpd-color-icon-primary);
 }
 
 .mx_GuaThemePanel_credit {
@@ -244,6 +249,14 @@ Please see LICENSE files in the repository root for full details.
 
     p {
         margin: 0;
+    }
+}
+
+/* Increase Contrast is .cpd-theme-dark-hc, so it keeps text-secondary. */
+.cpd-theme-dark {
+    .mx_GuaChoosePhotoRow_caption,
+    .mx_GuaThemePanel_note {
+        color: var(--cpd-color-gray-1000);
     }
 }
 

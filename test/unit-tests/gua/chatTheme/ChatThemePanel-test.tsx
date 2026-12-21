@@ -85,7 +85,7 @@ describe("ChatThemePanel", () => {
         expect(buttons[2]).toHaveAccessibleName("Choose a photo");
         expect(buttons[2]).toHaveAccessibleDescription("Share a wallpaper with everyone in this chat.");
 
-        fireEvent.click(screen.getByRole("radio", { name: "Guará" }));
+        fireEvent.click(screen.getAllByRole("radio", { name: "Guará" })[0]);
         expect(card).not.toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "Choose a photo" })).toBeNull();
         fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -142,7 +142,7 @@ describe("ChatThemePanel", () => {
             await waitFor(() =>
                 expect(screen.getByRole("alert")).toHaveTextContent("Couldn’t change the background. Try again."),
             );
-            fireEvent.click(screen.getByRole("radio", { name: "Guará" }));
+            fireEvent.click(screen.getAllByRole("radio", { name: "Guará" })[0]);
             expect(screen.queryByRole("alert")).toBeNull();
         });
 
@@ -204,10 +204,12 @@ describe("ChatThemePanel", () => {
 
     it("previews a tile, sends the apps' bytes when it is set, and says so", async () => {
         renderPanel();
-        fireEvent.click(screen.getAllByRole("radio", { name: "Silk, Live" })[0]);
-        expect(screen.getAllByRole("radio", { name: "Silk, Live" })[0]).toBeChecked();
+        fireEvent.click(screen.getAllByRole("radio", { name: "Glacier Lake, Live" })[0]);
+        expect(screen.getAllByRole("radio", { name: "Glacier Lake, Live" })[0]).toBeChecked();
         expect(screen.getByRole("radio", { name: "Default, Current" })).not.toBeChecked();
-        expect(screen.getByRole("status")).toHaveTextContent("Previewing Silk, Live. Select “Set theme” to keep it.");
+        expect(screen.getByRole("status")).toHaveTextContent(
+            "Previewing Glacier Lake, Live. Select “Set theme” to keep it.",
+        );
 
         fireEvent.click(screen.getByRole("button", { name: "Set theme" }));
         await waitFor(() =>
@@ -219,16 +221,16 @@ describe("ChatThemePanel", () => {
             ),
         );
         expect(JSON.stringify(jest.mocked(client.sendStateEvent).mock.calls[0][2])).toBe(
-            '{"art":"silk","bubble":"teal","fallback_preset":"mint","kind":"art","v":1}',
+            '{"art":"glacier-lake","bubble":"teal","fallback_preset":"ocean","kind":"art","v":1}',
         );
         await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Theme set"));
-        expect(screen.getAllByRole("radio", { name: "Silk, Live" })[0]).toHaveFocus();
+        expect(screen.getAllByRole("radio", { name: "Glacier Lake, Live" })[0]).toHaveFocus();
     });
 
     it("checks a theme shown in two sections only once", () => {
         renderPanel();
-        fireEvent.click(screen.getAllByRole("radio", { name: "Silk, Live" })[1]);
-        const [featured, live] = screen.getAllByRole("radio", { name: "Silk, Live" });
+        fireEvent.click(screen.getAllByRole("radio", { name: "Glacier Lake, Live" })[1]);
+        const [featured, live] = screen.getAllByRole("radio", { name: "Glacier Lake, Live" });
         expect(featured).toBeChecked();
         expect(live).not.toBeChecked();
         expect(live.closest("label")).toHaveClass("mx_GuaThemeTile_selected");
@@ -270,9 +272,9 @@ describe("ChatThemePanel", () => {
     it("cannot set the current theme again", () => {
         setRoomTheme({ v: 1, kind: "art", art: "guara", bubble: "green", fallback_preset: "mint" });
         renderPanel();
-        expect(screen.getByRole("radio", { name: "Guará" })).toBeChecked();
+        expect(screen.getAllByRole("radio", { name: "Guará" })[0]).toBeChecked();
         fireEvent.click(screen.getAllByRole("radio", { name: "Azulejo" })[0]);
-        fireEvent.click(screen.getByRole("radio", { name: "Guará, Current" }));
+        fireEvent.click(screen.getAllByRole("radio", { name: "Guará, Current" })[0]);
         const setTheme = screen.getByRole("button", { name: "Set theme" });
         expect(setTheme).toHaveAttribute("aria-disabled", "true");
         fireEvent.click(setTheme);
@@ -344,7 +346,7 @@ describe("ChatThemePanel", () => {
         const { unmount } = renderPanel();
         expect(screen.getByRole("button", { name: "Wallpaper: Lençóis Maranhenses" })).toBeInTheDocument();
         expect(tile()).toBeChecked();
-        fireEvent.click(screen.getByRole("radio", { name: "Guará" }));
+        fireEvent.click(screen.getAllByRole("radio", { name: "Guará" })[0]);
         fireEvent.click(tile());
         expect(screen.getByRole("button", { name: "Set theme" })).toHaveAttribute("aria-disabled", "true");
         unmount();
@@ -382,7 +384,7 @@ describe("ChatThemePanel", () => {
         setRoomTheme({ v: 1, kind: "art", art: "guara", bubble: "green", fallback_preset: "mint" });
         renderPanel();
         expect(screen.queryByRole("button", { name: /^Photo:/ })).toBeNull();
-        fireEvent.click(screen.getAllByRole("radio", { name: "Silk, Live" })[0]);
+        fireEvent.click(screen.getAllByRole("radio", { name: "Glacier Lake, Live" })[0]);
         expect(screen.queryByRole("button", { name: /^Photo:/ })).toBeNull();
     });
 
@@ -444,13 +446,13 @@ describe("ChatThemePanel", () => {
         renderPanel("default");
         expect(screen.getByRole("radio", { name: "Classic" })).toBeChecked();
         expect(
-            screen.getByText("Set the default look for your chats. You can customize individual chats separately."),
+            screen.getByText("Choose a default theme for your chats. You can change it for any chat."),
         ).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Choose a photo" })).toHaveAccessibleDescription(
-            "Your photo stays on this device.",
+            "This wallpaper is only visible on this device.",
         );
         fireEvent.click(screen.getAllByRole("radio", { name: "Paper" })[0]);
-        fireEvent.click(screen.getByRole("button", { name: "Set default" }));
+        fireEvent.click(screen.getByRole("button", { name: "Set as default" }));
         await waitFor(() => expect(client.setAccountData).toHaveBeenCalled());
         expect(JSON.stringify(jest.mocked(client.setAccountData).mock.calls[0][1])).toBe(
             '{"art":"paper","bubble":"green","fallback_preset":"sand","kind":"art","v":1}',
@@ -465,9 +467,9 @@ describe("ChatThemePanel", () => {
         const { unmount } = renderPanel("default");
         expect(screen.getByText(note)).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Choose a photo" })).not.toHaveAccessibleDescription();
-        expect(screen.queryByText("Your photo stays on this device.")).toBeNull();
+        expect(screen.queryByText("This wallpaper is only visible on this device.")).toBeNull();
         fireEvent.click(screen.getByRole("button", { name: /^Wallpaper/ }));
-        expect(screen.getByText("Your photo stays on this device.")).toBeInTheDocument();
+        expect(screen.getByText("This wallpaper is only visible on this device.")).toBeInTheDocument();
         unmount();
 
         setRoomTheme({ v: 1, kind: "photo", photo });

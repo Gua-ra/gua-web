@@ -374,7 +374,7 @@ describe("theme pickers", () => {
 
         const personal = render(<Wallpapers mode="default" />, withClientContextRenderOptions(client));
         expect(screen.getByRole("button", { name: "Choose a photo" })).toHaveAccessibleDescription(
-            "Your photo stays on this device.",
+            "This wallpaper is only visible on this device.",
         );
         fireEvent.change(personal.container.querySelector("input[type='file']")!, { target: { files: [file] } });
         await waitFor(() => expect(prepare).toHaveBeenCalledTimes(2));

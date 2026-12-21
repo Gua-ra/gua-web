@@ -68,7 +68,7 @@
             "choose_photo": "Elegir una foto",
             "classic": "Clásico",
             "current": "Actual",
-            "default_note": "Define el aspecto predeterminado de tus chats. Puedes personalizar cada chat por separado.",
+            "default_note": "Elige un tema predeterminado para tus chats. Puedes cambiarlo en cualquier chat.",
             "default_photo_uploaded_note": "Una versión anterior subió esta foto a tu servidor. Cambiar tu fondo predeterminado no la quita del servidor.",
             "default_tile": "Predeterminado",
             "error_generic": "No se pudo cambiar el fondo. Inténtalo de nuevo.",
@@ -97,7 +97,7 @@
                 "too_large": "Esta foto es demasiado grande. Elige otra."
             },
             "photo_caption_chat": "Comparte un fondo de pantalla con todos en este chat.",
-            "photo_caption_default": "Tu foto se queda en este dispositivo.",
+            "photo_caption_default": "Este fondo de pantalla solo se ve en este dispositivo.",
             "photo_changes": "Recortadas y redimensionadas para móviles.",
             "photo_credit": "Foto: %(author)s",
             "photo_credit_licence": "Foto: %(author)s · %(licence)s",
@@ -130,7 +130,8 @@
                 "sunset": "Atardecer"
             },
             "preview_label": "Vista previa del fondo: %(name)s",
-            "preview_send": "Ver el efecto de envío",
+            "preview_send": "Reproducir el efecto del fondo de pantalla",
+            "preview_send_hint": "Muestra cómo reacciona el fondo de pantalla cuando envías un mensaje.",
             "previewing": "Vista previa de %(name)s. Selecciona «%(action)s» para conservarlo.",
             "sample": {
                 "incoming": "¿Qué tal se ve?",

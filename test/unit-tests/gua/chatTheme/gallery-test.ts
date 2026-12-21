@@ -41,19 +41,12 @@ describe("chat theme gallery", () => {
     });
 
     it("features the picked artworks with their bubble pairs", () => {
-        expect(ids(section("featured"))).toEqual([
-            "silk",
-            "glacier-lake",
-            "glass-drops",
-            "currents",
-            "palm-coast",
-            "ipe",
-            "azulejo",
-            "paper",
+        expect(ids(section("featured"))).toEqual(["glacier-lake", "highland-mist", "guara"]);
+        expect(THEME_GALLERY[0].themes).toEqual([
+            makeTheme({ kind: "art", art: "glacier-lake" }, "teal"),
+            makeTheme({ kind: "art", art: "highland-mist" }, "blue", "green"),
+            makeTheme({ kind: "art", art: "guara" }, "green"),
         ]);
-        const featured = THEME_GALLERY[0].themes;
-        expect(featured).toContainEqual(makeTheme({ kind: "art", art: "glass-drops" }, "purple", "pink"));
-        expect(featured).toContainEqual(makeTheme({ kind: "art", art: "silk" }, "teal"));
     });
 
     it("holds every artwork in catalog order, with Guará last in Nature", () => {
