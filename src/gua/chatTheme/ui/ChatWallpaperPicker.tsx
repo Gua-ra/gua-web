@@ -11,7 +11,13 @@ import { _t } from "../../../languageHandler";
 import { LiveThumbnails } from "../live/LiveThumbnails";
 import { WALLPAPER_GALLERY } from "../model/gallery";
 import { SECTION_NAMES } from "../model/names";
-import { baseTheme, canSavePickerChoice, shownTheme, themeWithWallpaper } from "../model/screenModel";
+import {
+    baseTheme,
+    canSavePickerChoice,
+    isDefaultPhotoUploaded,
+    shownTheme,
+    themeWithWallpaper,
+} from "../model/screenModel";
 import { NO_WALLPAPER, type Wallpaper, wallpapersEqual } from "../model/types";
 import { useAppearance } from "../state/useAppearance";
 import { SectionHeading, usePhotoCredits } from "./ChatPhotoCredits";
@@ -80,6 +86,7 @@ export function ChatWallpaperPicker({ screen, onBack, onSaved, onPhoto }: Props)
                     <ChoosePhotoRow
                         mode={state.mode}
                         disabled={saving || !state.canChange}
+                        hideCaption={isDefaultPhotoUploaded(state)}
                         dropsPhoto={credits.shown || saving}
                         onPhoto={onPhoto}
                         onError={setError}

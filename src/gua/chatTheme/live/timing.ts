@@ -12,6 +12,8 @@ const FRAME_TOLERANCE_MS = 4;
 
 /** Wraps the time before it loses float precision. */
 const TIME_PERIOD_SECONDS = 1800;
+/** How long a wallpaper takes to fade out before its time wraps, and to fade back in after it. */
+const RESTART_FADE_SECONDS = 1;
 const PULSE_RISE_SECONDS = 0.25;
 const PULSE_DECAY_SECONDS = 0.9;
 const PULSE_END_SECONDS = 4.2;
@@ -19,6 +21,15 @@ const PULSE_END_SECONDS = 4.2;
 /** The shader's `u_time`: it starts at the still's time, so the first frame is the still. */
 export function liveWallpaperTime(stillTime: number, elapsedSeconds: number): number {
     return (stillTime + elapsedSeconds) % TIME_PERIOD_SECONDS;
+}
+
+/** The live view's opacity over its still: 0 where the time wraps, which would be a jump in most artworks. */
+export function liveWallpaperRestartOpacity(stillTime: number, elapsedSeconds: number): number {
+    const total = stillTime + elapsedSeconds;
+    const sinceWrap = total % TIME_PERIOD_SECONDS;
+    const untilWrap = TIME_PERIOD_SECONDS - sinceWrap;
+    const distance = total < TIME_PERIOD_SECONDS ? untilWrap : Math.min(sinceWrap, untilWrap);
+    return Math.min(1, distance / RESTART_FADE_SECONDS);
 }
 
 export function sendPulse(secondsSinceStart: number): number {
@@ -68,6 +79,10 @@ export class LiveWallpaperClock {
 
     public get time(): number {
         return liveWallpaperTime(this.stillTime, this.elapsedSeconds);
+    }
+
+    public get restartOpacity(): number {
+        return liveWallpaperRestartOpacity(this.stillTime, this.elapsedSeconds);
     }
 
     /** How long a frame loop can sleep after a drawn frame, ending one tolerance before the next one is due. */

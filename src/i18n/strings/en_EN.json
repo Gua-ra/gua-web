@@ -1331,7 +1331,7 @@
             "choose_photo": "Choose a photo",
             "classic": "Classic",
             "current": "Current",
-            "default_note": "Set the default look for your chats. You can customize individual chats separately.",
+            "default_note": "Choose a default theme for your chats. You can change it for any chat.",
             "default_photo_uploaded_note": "An earlier version uploaded this photo to your server. Changing your default doesn’t remove it from the server.",
             "default_tile": "Default",
             "error_generic": "Couldn’t change the background. Try again.",
@@ -1339,7 +1339,7 @@
             "labs_name": "Chat themes",
             "layout_note": "Chat themes show in the Modern and Message bubbles layouts.",
             "live_badge": "Live",
-            "no_permission": "Only admins and moderators can change it",
+            "no_permission": "Only admins and moderators can change it.",
             "no_wallpaper": "No wallpaper",
             "notice": {
                 "changed": "%(senderName)s changed the chat theme",
@@ -1360,7 +1360,7 @@
                 "too_large": "This photo is too large. Choose another one."
             },
             "photo_caption_chat": "Share a wallpaper with everyone in this chat.",
-            "photo_caption_default": "Your photo stays on this device.",
+            "photo_caption_default": "This wallpaper is only visible on this device.",
             "photo_changes": "Cropped and resized for phones.",
             "photo_credit": "Photo: %(author)s",
             "photo_credit_licence": "Photo: %(author)s · %(licence)s",
@@ -1393,7 +1393,8 @@
                 "sunset": "Sunset"
             },
             "preview_label": "Background preview: %(name)s",
-            "preview_send": "Preview the send effect",
+            "preview_send": "Play the wallpaper effect",
+            "preview_send_hint": "Shows how the wallpaper reacts when you send a message.",
             "previewing": "Previewing %(name)s. Select “%(action)s” to keep it.",
             "sample": {
                 "incoming": "How does it look?",
@@ -1410,7 +1411,7 @@
                 "photos": "Photography"
             },
             "set": "Set",
-            "set_default": "Set default",
+            "set_default": "Set as default",
             "set_theme": "Set theme",
             "settings_title": "Chat themes",
             "theme_set": "Theme set",

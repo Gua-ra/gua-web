@@ -81,10 +81,15 @@ Please see LICENSE files in the repository root for full details.
     background-color: $eventbubble-self-bg;
 }
 
-.mx_GuaThemePreview_send {
+.mx_GuaThemePreview_play {
     position: absolute;
     right: var(--cpd-space-3x);
     bottom: var(--cpd-space-3x);
+}
+
+/* Compound's secondary icon button sets icon-secondary on every descendant, so a colour on the svg does not reach its path. */
+.mx_GuaThemePreview .mx_GuaThemePreview_play svg path {
+    color: var(--cpd-color-icon-primary);
 }
 
 .mx_GuaThemePanel_credit {
@@ -244,6 +249,14 @@ Please see LICENSE files in the repository root for full details.
 
     p {
         margin: 0;
+    }
+}
+
+/* Increase Contrast is .cpd-theme-dark-hc, so it keeps text-secondary. */
+.cpd-theme-dark {
+    .mx_GuaChoosePhotoRow_caption,
+    .mx_GuaThemePanel_note {
+        color: var(--cpd-color-gray-1000);
     }
 }
 
@@ -586,6 +599,13 @@ Please see LICENSE files in the repository root for full details.
     display: flex;
     flex-wrap: wrap;
     column-gap: var(--cpd-space-4x);
+
+    /* Two classes, to win over the settings tabs' own link colour, which comes later. */
+    .mx_ExternalLink {
+        color: var(--cpd-color-text-link-external);
+        font-weight: var(--cpd-font-weight-regular);
+        text-decoration: underline;
+    }
 }
 
 .mx_GuaSharePhotoDialog {

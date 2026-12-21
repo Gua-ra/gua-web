@@ -6,8 +6,8 @@ Please see LICENSE files in the repository root for full details.
 */
 
 import React, { type JSX, type MouseEvent, useEffect, useMemo, useState } from "react";
-import { IconButton } from "@vector-im/compound-web";
-import SendSolidIcon from "@vector-im/compound-design-tokens/assets/web/icons/send-solid";
+import { IconButton, Tooltip } from "@vector-im/compound-web";
+import PlaySolidIcon from "@vector-im/compound-design-tokens/assets/web/icons/play-solid";
 
 import { _t } from "../../../languageHandler";
 import { stillUrl } from "../model/artworkAssets";
@@ -44,7 +44,7 @@ function usePhotoPreload(wallpaper: Wallpaper, dark: boolean): void {
 }
 
 /**
- * The send button shows only while the artwork moves, not while reduced motion, a failed shader or slow frames hold
+ * The play button shows only while the artwork moves, not while reduced motion, a failed shader or slow frames hold
  * it still.
  */
 export function ChatThemePreview({ theme, appearance, live, localPhoto, onPhotoCredits }: Props): JSX.Element {
@@ -54,6 +54,7 @@ export function ChatThemePreview({ theme, appearance, live, localPhoto, onPhotoC
     const liveOptions = useMemo(() => ({ inDialog: true, pulse, onMotion: setMotion }), [pulse]);
     const outgoing = bubbleColour(shownBubble(theme, appearance.dark), appearance.dark);
     const credit = photoCredit(theme.wallpaper, appearance.dark);
+    const playLabel = _t("gua|chat_theme|preview_send");
     usePhotoPreload(theme.wallpaper, appearance.dark);
 
     return (
@@ -84,15 +85,17 @@ export function ChatThemePreview({ theme, appearance, live, localPhoto, onPhotoC
                     </span>
                 </div>
                 {animates && motion !== "still" && (
-                    <IconButton
-                        className="mx_Dialog_nonDialogButton mx_GuaThemePreview_send"
-                        size="32px"
-                        kind="primary"
-                        tooltip={_t("gua|chat_theme|preview_send")}
-                        onClick={() => pulse.send(performance.now())}
-                    >
-                        <SendSolidIcon />
-                    </IconButton>
+                    <Tooltip label={playLabel} caption={_t("gua|chat_theme|preview_send_hint")}>
+                        <IconButton
+                            className="mx_Dialog_nonDialogButton mx_GuaThemePreview_play"
+                            size="32px"
+                            kind="secondary"
+                            aria-label={playLabel}
+                            onClick={() => pulse.send(performance.now())}
+                        >
+                            <PlaySolidIcon />
+                        </IconButton>
+                    </Tooltip>
                 )}
             </div>
             {credit && onPhotoCredits && <PhotoCreditLine credit={credit} onClick={onPhotoCredits} />}

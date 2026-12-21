@@ -68,7 +68,7 @@
             "choose_photo": "Escolher uma foto",
             "classic": "Clássico",
             "current": "Atual",
-            "default_note": "Defina a aparência padrão das suas conversas. Você pode personalizar cada conversa separadamente.",
+            "default_note": "Escolha um tema padrão para suas conversas. Você pode alterá-lo em cada conversa.",
             "default_photo_uploaded_note": "Uma versão anterior enviou esta foto ao seu servidor. Mudar o seu padrão não a remove do servidor.",
             "default_tile": "Padrão",
             "error_generic": "Não foi possível alterar o fundo. Tente novamente.",
@@ -76,7 +76,7 @@
             "labs_name": "Temas de conversa",
             "layout_note": "Os temas de conversa aparecem nos layouts Moderno e Balões de mensagem.",
             "live_badge": "Animado",
-            "no_permission": "Somente administradores e moderadores podem alterá-lo",
+            "no_permission": "Somente administradores e moderadores podem alterá-lo.",
             "no_wallpaper": "Sem papel de parede",
             "notice": {
                 "changed": "%(senderName)s alterou o tema da conversa",
@@ -97,7 +97,7 @@
                 "too_large": "Esta foto é grande demais. Escolha outra."
             },
             "photo_caption_chat": "Compartilhe um papel de parede com todos nesta conversa.",
-            "photo_caption_default": "Sua foto fica só neste dispositivo.",
+            "photo_caption_default": "Este papel de parede só aparece neste dispositivo.",
             "photo_changes": "Recortadas e redimensionadas para celulares.",
             "photo_credit": "Foto: %(author)s",
             "photo_credit_licence": "Foto: %(author)s · %(licence)s",
@@ -130,7 +130,8 @@
                 "sunset": "Pôr do sol"
             },
             "preview_label": "Prévia do fundo: %(name)s",
-            "preview_send": "Ver o efeito de envio",
+            "preview_send": "Reproduzir o efeito do papel de parede",
+            "preview_send_hint": "Mostra como o papel de parede reage quando você envia uma mensagem.",
             "previewing": "Prévia de %(name)s. Selecione “%(action)s” para manter.",
             "sample": {
                 "incoming": "Como ficou?",

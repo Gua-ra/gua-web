@@ -5,11 +5,13 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
-import React from "react";
-import { render, screen } from "jest-matrix-react";
+import React, { type JSX, useEffect } from "react";
+import { fireEvent, render, screen } from "jest-matrix-react";
 
+import { SendPulse } from "../../../../src/gua/chatTheme/live/timing";
 import { type ArtworkId, getArtwork } from "../../../../src/gua/chatTheme/model/artworks";
 import { artworkTheme } from "../../../../src/gua/chatTheme/model/types";
+import * as WallpaperLayerModule from "../../../../src/gua/chatTheme/render/WallpaperLayer";
 import { ChatThemePreview } from "../../../../src/gua/chatTheme/ui/ChatThemePreview";
 
 // Jest maps every image to the same string, so the files get names here.
@@ -68,5 +70,27 @@ describe("ChatThemePreview", () => {
         render(preview("photo-ipe", false));
         render(preview("guara", false));
         expect(preloaded).toEqual([]);
+    });
+
+    it("plays the effect only from the play button, which says what the effect shows", () => {
+        function MovingLayer({ live }: Parameters<typeof WallpaperLayerModule.WallpaperLayer>[0]): JSX.Element {
+            useEffect(() => live?.onMotion?.("animating"), [live]);
+            return <div />;
+        }
+        jest.spyOn(WallpaperLayerModule, "WallpaperLayer").mockImplementation(MovingLayer);
+        const send = jest.spyOn(SendPulse.prototype, "send");
+        render(
+            <ChatThemePreview
+                theme={artworkTheme("glacier-lake")}
+                appearance={{ dark: false, increasedContrast: false, reducedTransparency: false }}
+                live
+            />,
+        );
+
+        const play = screen.getByRole("button", { name: "Play the wallpaper effect" });
+        expect(play).toHaveAccessibleDescription("Shows how the wallpaper reacts when you send a message.");
+        expect(send).not.toHaveBeenCalled();
+        fireEvent.click(play);
+        expect(send).toHaveBeenCalledTimes(1);
     });
 });

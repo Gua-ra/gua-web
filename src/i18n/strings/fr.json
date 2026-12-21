@@ -68,7 +68,7 @@
             "choose_photo": "Choisir une photo",
             "classic": "Classique",
             "current": "Actuel",
-            "default_note": "Définissez l’apparence par défaut de vos conversations. Vous pouvez personnaliser chaque conversation séparément.",
+            "default_note": "Choisissez un thème par défaut pour vos conversations. Vous pouvez en choisir un autre pour n’importe quelle conversation.",
             "default_photo_uploaded_note": "Une version précédente a envoyé cette photo sur votre serveur. Changer votre arrière-plan par défaut ne la supprime pas du serveur.",
             "default_tile": "Par défaut",
             "error_generic": "Impossible de modifier l’arrière-plan. Veuillez réessayer.",
@@ -76,7 +76,7 @@
             "labs_name": "Thèmes de conversation",
             "layout_note": "Les thèmes de conversation s’affichent avec les dispositions Moderne et Message en bulles.",
             "live_badge": "Animé",
-            "no_permission": "Seuls les administrateurs et les modérateurs peuvent le modifier",
+            "no_permission": "Seuls les administrateurs et les modérateurs peuvent le modifier.",
             "no_wallpaper": "Aucun fond d’écran",
             "notice": {
                 "changed": "%(senderName)s a modifié le thème de la conversation",
@@ -97,7 +97,7 @@
                 "too_large": "Cette photo est trop volumineuse. Choisissez-en une autre."
             },
             "photo_caption_chat": "Partagez un fond d’écran avec tous les participants de cette conversation.",
-            "photo_caption_default": "Votre photo reste sur cet appareil.",
+            "photo_caption_default": "Ce fond d’écran n’est visible que sur cet appareil.",
             "photo_changes": "Recadrées et redimensionnées pour les téléphones.",
             "photo_credit": "Photo : %(author)s",
             "photo_credit_licence": "Photo : %(author)s · %(licence)s",
@@ -130,7 +130,8 @@
                 "sunset": "Crépuscule"
             },
             "preview_label": "Aperçu de l’arrière-plan : %(name)s",
-            "preview_send": "Voir l’effet d’envoi",
+            "preview_send": "Lire l’effet du fond d’écran",
+            "preview_send_hint": "Montre comment le fond d’écran réagit quand vous envoyez un message.",
             "previewing": "Aperçu de %(name)s. Sélectionnez « %(action)s » pour le conserver.",
             "sample": {
                 "incoming": "Qu’en pensez-vous ?",

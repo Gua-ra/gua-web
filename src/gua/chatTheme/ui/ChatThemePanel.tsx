@@ -22,6 +22,7 @@ import {
     baseTheme,
     canSave,
     firstTileTheme,
+    isDefaultPhotoUploaded,
     isFirstTileSelected,
     isTileSelected,
     shownTheme,
@@ -107,9 +108,6 @@ function RoundButton({
         </button>
     );
 }
-
-const isUploadedPhoto = ({ wallpaper }: ChatTheme): boolean =>
-    wallpaper.kind === "photo" && wallpaper.photo.url.startsWith("mxc://");
 
 function BubbleSwatch({ theme, appearance }: { theme: ChatTheme; appearance: Appearance }): JSX.Element {
     const colour = bubbleColour(shownBubble(theme, appearance.dark), appearance.dark);
@@ -207,7 +205,7 @@ function ThemeGallery({
     const base = baseTheme(state);
     const disabled = !state.canChange || saving;
     const setLabel = mode === "chat" ? _t("gua|chat_theme|set_theme") : _t("gua|chat_theme|set_default");
-    const isPhotoOnServer = mode === "default" && isUploadedPhoto(state.current);
+    const isPhotoOnServer = isDefaultPhotoUploaded(state);
 
     useEffect(() => {
         if (!focusTarget) return;
