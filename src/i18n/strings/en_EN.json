@@ -1339,7 +1339,7 @@
             "labs_name": "Chat themes",
             "layout_note": "Chat themes show in the Modern and Message bubbles layouts.",
             "live_badge": "Live",
-            "no_permission": "Only admins and moderators can change it",
+            "no_permission": "Only admins and moderators can change it.",
             "no_wallpaper": "No wallpaper",
             "notice": {
                 "changed": "%(senderName)s changed the chat theme",

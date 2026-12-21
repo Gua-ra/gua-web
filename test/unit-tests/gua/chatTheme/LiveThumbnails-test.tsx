@@ -77,23 +77,42 @@ const STILL = { silk: getArtwork("silk").stillTime!, ipe: getArtwork("ipe").stil
 describe("LiveThumbnails", () => {
     let frameMs: number;
     let reducedMotion: boolean;
+    /** Requested frames that have neither run nor been cancelled. */
+    let pendingFrames: Set<number>;
+    let reducedMotionListeners: Set<() => void>;
 
     beforeEach(() => {
         jest.useFakeTimers();
         frameMs = 1000 / 60;
         reducedMotion = false;
-        jest.spyOn(window, "requestAnimationFrame").mockImplementation((callback) =>
-            window.setTimeout(() => callback(performance.now()), frameMs - (performance.now() % frameMs)),
-        );
-        jest.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => window.clearTimeout(id));
+        pendingFrames = new Set();
+        reducedMotionListeners = new Set();
+        jest.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+            const id = window.setTimeout(
+                () => {
+                    pendingFrames.delete(id);
+                    callback(performance.now());
+                },
+                frameMs - (performance.now() % frameMs),
+            );
+            pendingFrames.add(id);
+            return id;
+        });
+        jest.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => {
+            pendingFrames.delete(id);
+            window.clearTimeout(id);
+        });
         jest.spyOn(document, "hasFocus").mockReturnValue(true);
         jest.spyOn(CanvasRenderingContext2D.prototype, "drawImage").mockImplementation(() => {});
         window.IntersectionObserver = FakeIntersectionObserver as unknown as typeof IntersectionObserver;
-        window.matchMedia = jest.fn((query: string) => ({
-            matches: reducedMotion && query.includes("reduced-motion"),
-            addEventListener: jest.fn(),
-            removeEventListener: jest.fn(),
-        })) as unknown as typeof window.matchMedia;
+        window.matchMedia = jest.fn((query: string) => {
+            const listeners = query.includes("reduced-motion") ? reducedMotionListeners : new Set();
+            return {
+                matches: reducedMotion && query.includes("reduced-motion"),
+                addEventListener: (_: string, listener: () => void) => listeners.add(listener),
+                removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
+            };
+        }) as unknown as typeof window.matchMedia;
     });
 
     afterEach(async () => {
@@ -108,6 +127,11 @@ describe("LiveThumbnails", () => {
     });
 
     const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
+    /** As the browser does when the setting changes while the page is open. */
+    const preferReducedMotion = (prefers: boolean): void => {
+        reducedMotion = prefers;
+        act(() => reducedMotionListeners.forEach((listener) => listener()));
+    };
 
     const gallery = (ids: ArtworkId[], dark = false) => (
         <LiveThumbnails>
@@ -281,6 +305,32 @@ describe("LiveThumbnails", () => {
         expect(draws.map(({ time }) => time)).toContain(STILL.silk);
     });
 
+    it("cancels its frame loop once the last moving tile has scrolled out of view", async () => {
+        const { draws, container } = await start(["silk", "ipe"]);
+        const [silk, ipe] = tiles(container);
+        const requests = jest.mocked(window.requestAnimationFrame);
+        const cancels = jest.mocked(window.cancelAnimationFrame);
+        fireEvent.scroll(container);
+        show([silk], 0);
+        requests.mockClear();
+        await wait(1000);
+        expect(moving(container)).toEqual([1]);
+        expect(requests).toHaveBeenCalled();
+
+        cancels.mockClear();
+        fireEvent.scroll(container);
+        show([ipe], 0);
+        expect(moving(container)).toEqual([]);
+        expect(cancels).toHaveBeenCalled();
+        expect(pendingFrames.size).toBe(0);
+
+        requests.mockClear();
+        draws.length = 0;
+        await wait(5000);
+        expect(requests).not.toHaveBeenCalled();
+        expect(draws).toEqual([]);
+    });
+
     it("frees its context and draws no more when the screen closes", async () => {
         const { draws, contexts, unmount } = await start(["silk"]);
         unmount();
@@ -374,6 +424,47 @@ describe("LiveThumbnails", () => {
         const { contexts, container } = await start(["silk"]);
         expect(contexts).toEqual([]);
         expect(moving(container)).toEqual([]);
+    });
+
+    it("cancels its frame loop and frees its context when reduced motion turns on while it is open", async () => {
+        const { draws, contexts, container } = await start(["silk", "ipe"]);
+        expect(moving(container)).toEqual([0, 1]);
+        expect(reducedMotionListeners.size).toBe(1);
+        const requests = jest.mocked(window.requestAnimationFrame);
+        const cancels = jest.mocked(window.cancelAnimationFrame);
+        cancels.mockClear();
+
+        preferReducedMotion(true);
+        expect(cancels).toHaveBeenCalled();
+        expect(pendingFrames.size).toBe(0);
+        expect(contexts[0].isLost()).toBe(true);
+        expect(moving(container)).toEqual([]);
+
+        requests.mockClear();
+        draws.length = 0;
+        await wait(5000);
+        expect(requests).not.toHaveBeenCalled();
+        expect(draws).toEqual([]);
+        expect(contexts).toHaveLength(1);
+    });
+
+    it("starts its tiles again at their stills when reduced motion turns off", async () => {
+        const { draws, contexts, container } = await start(["silk", "ipe"]);
+        preferReducedMotion(true);
+        await wait(1000);
+        draws.length = 0;
+
+        preferReducedMotion(false);
+        await wait(1000);
+        expect(moving(container)).toEqual([0, 1]);
+        expect(contexts).toHaveLength(2);
+        expect(contexts[1].isLost()).toBe(false);
+        expect(draws[0].time).toBe(STILL.silk);
+        expect(draws.map(({ time }) => time)).toContain(STILL.ipe);
+
+        draws.length = 0;
+        await wait(1000);
+        expect(draws.length).toBeGreaterThanOrEqual(28);
     });
 
     it("holds its frames while the window has no focus, then goes on from them", async () => {

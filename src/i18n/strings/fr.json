@@ -76,7 +76,7 @@
             "labs_name": "Thèmes de conversation",
             "layout_note": "Les thèmes de conversation s’affichent avec les dispositions Moderne et Message en bulles.",
             "live_badge": "Animé",
-            "no_permission": "Seuls les administrateurs et les modérateurs peuvent le modifier",
+            "no_permission": "Seuls les administrateurs et les modérateurs peuvent le modifier.",
             "no_wallpaper": "Aucun fond d’écran",
             "notice": {
                 "changed": "%(senderName)s a modifié le thème de la conversation",

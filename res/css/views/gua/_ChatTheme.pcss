@@ -599,6 +599,13 @@ Please see LICENSE files in the repository root for full details.
     display: flex;
     flex-wrap: wrap;
     column-gap: var(--cpd-space-4x);
+
+    /* Two classes, to win over the settings tabs' own link colour, which comes later. */
+    .mx_ExternalLink {
+        color: var(--cpd-color-text-link-external);
+        font-weight: var(--cpd-font-weight-regular);
+        text-decoration: underline;
+    }
 }
 
 .mx_GuaSharePhotoDialog {

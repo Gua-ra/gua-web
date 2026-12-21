@@ -317,7 +317,7 @@ describe("ChatThemePanel", () => {
     it("disables everything without permission", () => {
         jest.spyOn(room.currentState, "maySendStateEvent").mockReturnValue(false);
         renderPanel();
-        expect(screen.getByText("Only admins and moderators can change it")).toBeInTheDocument();
+        expect(screen.getByText("Only admins and moderators can change it.")).toBeInTheDocument();
         expect(screen.getByRole("radio", { name: "Default" })).toBeDisabled();
         expect(screen.getByRole("button", { name: /^Wallpaper/ })).toBeDisabled();
         expect(screen.getByRole("button", { name: "Choose a photo" })).toBeDisabled();

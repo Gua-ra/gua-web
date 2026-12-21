@@ -76,7 +76,7 @@
             "labs_name": "Temas de conversa",
             "layout_note": "Os temas de conversa aparecem nos layouts Moderno e Balões de mensagem.",
             "live_badge": "Animado",
-            "no_permission": "Somente administradores e moderadores podem alterá-lo",
+            "no_permission": "Somente administradores e moderadores podem alterá-lo.",
             "no_wallpaper": "Sem papel de parede",
             "notice": {
                 "changed": "%(senderName)s alterou o tema da conversa",
