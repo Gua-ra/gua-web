@@ -87,8 +87,8 @@ Please see LICENSE files in the repository root for full details.
     bottom: var(--cpd-space-3x);
 }
 
-/* Compound's secondary icon button draws its icon in icon-secondary. */
-.mx_GuaThemePreview .mx_GuaThemePreview_play svg {
+/* Compound's secondary icon button sets icon-secondary on every descendant, so a colour on the svg does not reach its path. */
+.mx_GuaThemePreview .mx_GuaThemePreview_play svg path {
     color: var(--cpd-color-icon-primary);
 }
 
