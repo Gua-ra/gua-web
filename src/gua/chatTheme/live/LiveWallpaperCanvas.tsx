@@ -211,14 +211,14 @@ export function LiveWallpaperCanvas(props: Props): JSX.Element {
         });
     }, [motion, artwork.stillTime]);
 
-    // Resizing clears the canvas, so it is redrawn before the browser paints.
+    // Resizing clears the canvas, so it is redrawn before the browser paints. A held frame shows no pulse.
     const { canvasWidth, canvasHeight } = live;
     useLayoutEffect(() => {
         if (!surface) return;
         const { canvas } = surface;
         if (canvas.width !== canvasWidth) canvas.width = canvasWidth;
         if (canvas.height !== canvasHeight) canvas.height = canvasHeight;
-        if (motion !== "still") drawRef.current(performance.now(), false);
+        if (motion !== "still") drawRef.current(performance.now(), motion === "animating");
     }, [surface, canvasWidth, canvasHeight, dark, motion]);
 
     useLayoutEffect(() => {

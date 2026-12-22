@@ -11,6 +11,7 @@ import { logger } from "matrix-js-sdk/src/logger";
 
 import { LiveWallpaperCanvas } from "../../../../src/gua/chatTheme/live/LiveWallpaperCanvas";
 import { wallpaperSlowFrames } from "../../../../src/gua/chatTheme/live/slowFrames";
+import { SendPulse } from "../../../../src/gua/chatTheme/live/timing";
 import { plateUrl } from "../../../../src/gua/chatTheme/model/artworkAssets";
 import { getArtwork } from "../../../../src/gua/chatTheme/model/artworks";
 import Modal, { ModalManagerEvent } from "../../../../src/Modal";
@@ -129,6 +130,31 @@ describe("LiveWallpaperCanvas", () => {
         rerender(<LiveWallpaperCanvas artwork={silk} dark={false} width={500} height={300} inDialog={true} />);
         expect(draws.at(-1)).toMatchObject({ width: 500, height: 300 });
         expect(canvas(container)!.width).toBe(500);
+    });
+
+    it("keeps the send pulse in a frame redrawn for a new size, and a held frame shows none", async () => {
+        const { draws } = fakeWebGl();
+        const pulse = new SendPulse();
+        pulse.send(performance.now() - 100);
+        const view = (props: Partial<React.ComponentProps<typeof LiveWallpaperCanvas>>): React.ReactElement => (
+            <LiveWallpaperCanvas
+                artwork={silk}
+                dark={false}
+                width={400}
+                height={300}
+                inDialog={true}
+                pulse={pulse}
+                {...props}
+            />
+        );
+        const { rerender } = await mount({ pulse });
+        runFrame(performance.now());
+        expect(draws.at(-1)!.pulse).toBeGreaterThan(0);
+        rerender(view({ width: 500 }));
+        expect(draws.at(-1)).toMatchObject({ width: 500 });
+        expect(draws.at(-1)!.pulse).toBeGreaterThan(0);
+        rerender(view({ width: 600, frozen: true }));
+        expect(draws.at(-1)).toMatchObject({ width: 600, pulse: 0 });
     });
 
     it("pauses in the timeline while a dialog is open", async () => {

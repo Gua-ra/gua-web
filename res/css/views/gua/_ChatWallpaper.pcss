@@ -144,6 +144,22 @@ Please see LICENSE files in the repository root for full details.
         .mx_EventTile[data-layout="group"][data-self="true"]:not(.mx_EventTile_info) {
         --cpd-color-text-link-external: var(--cpd-color-blue-1100);
     }
+
+    /* A dark incoming card is lighter than the page, so its secondary text, timestamps and links also take a higher
+       step of their ramp to keep 4.5:1, on the hover and mention bands too. */
+    .mx_RoomView_body[data-gua-wallpaper]
+        .mx_EventTile[data-layout="bubble"][data-self="false"]:not(
+            .mx_EventTile_info,
+            .mx_EventTile_noBubble,
+            .mx_EventTile_bubbleContainer,
+            .mx_EventTile_leftAlignedBubble
+        ),
+    .mx_RoomView_body[data-gua-wallpaper]
+        .mx_EventTile[data-layout="group"][data-self="false"]:not(.mx_EventTile_info) {
+        --cpd-color-text-secondary: var(--cpd-color-gray-1100);
+        --MessageTimestamp-color: var(--cpd-color-gray-1100);
+        --cpd-color-text-link-external: var(--cpd-color-blue-1100);
+    }
 }
 
 /* The stock hover and selection band is grey, which shows as a cut-out on a coloured card, so it takes a shade of
@@ -268,6 +284,10 @@ Please see LICENSE files in the repository root for full details.
     .mx_GenericEventListSummary .mx_GenericEventListSummary_toggle,
     .mx_EventTile[data-layout="bubble"][data-self="false"] > .mx_DisambiguatedProfile,
     .mx_EventTile.mx_EventTile_noBubble[data-layout="bubble"] .mx_MessageTimestamp,
+    .mx_EventTile[data-layout="bubble"]
+        > .mx_EventTile_line.mx_EventTile_sticker.mx_EventTile_mediaLine
+        > a
+        > .mx_MessageTimestamp,
     .mx_ReactionsRow_showAll,
     .mx_ReadReceiptGroup_remainder,
     .mx_RoomView_topMarker,
@@ -343,6 +363,107 @@ Please see LICENSE files in the repository root for full details.
 
         &.mx_EventTile_lastInSection::before {
             box-shadow: var(--gua-incoming-card-shadow);
+        }
+    }
+
+    /* A sticker has no background in any layout, so in Modern its tile draws no slice and its name and timestamp
+       sit on capsules like other text on the wallpaper. Hover, focus and selection still show, in the page colour.
+       A redacted sticker has no media line and keeps its slice. */
+    .mx_EventTile[data-layout="group"]:has(> .mx_EventTile_line.mx_EventTile_sticker.mx_EventTile_mediaLine) {
+        &::before {
+            content: none;
+        }
+
+        > .mx_DisambiguatedProfile {
+            width: fit-content;
+            padding: 3px 8px;
+            margin-left: calc(var(--EventTile_group_line-spacing-inline-start) - 8px);
+            margin-block: -3px;
+            border-radius: 12px;
+            background-color: var(--gua-legibility-background);
+        }
+
+        /* The name capsule hangs 3px below its line, so a quote under it would almost touch it. */
+        > .mx_DisambiguatedProfile ~ .mx_EventTile_line > .mx_ReplyChain_wrapper {
+            margin-top: 4px;
+        }
+
+        > .mx_EventTile_line > a > .mx_MessageTimestamp {
+            border-radius: 12px;
+            background-color: var(--gua-legibility-background);
+            color: var(--cpd-color-text-primary);
+        }
+
+        &:is(
+                :hover,
+                :focus-visible:focus-within,
+                .mx_EventTile_actionBarFocused,
+                .mx_EventTile_selected,
+                .mx_EventTile_highlight
+            )
+            > .mx_EventTile_line.mx_EventTile_sticker {
+            background-color: var(--gua-legibility-background);
+        }
+    }
+
+    /* The run's card closes above a sticker and opens again below it. A read marker can sit between two tiles. */
+    .mx_EventTile[data-layout="group"]:not(
+            .mx_EventTile_info,
+            :has(> .mx_EventTile_line.mx_EventTile_sticker.mx_EventTile_mediaLine)
+        ):has(
+            + .mx_EventTile[data-layout="group"] > .mx_EventTile_line.mx_EventTile_sticker.mx_EventTile_mediaLine,
+            + .mx_MessagePanel_myReadMarker
+                + .mx_EventTile[data-layout="group"]
+                > .mx_EventTile_line.mx_EventTile_sticker.mx_EventTile_mediaLine
+        ) {
+        padding-bottom: 6px;
+
+        &::before {
+            border-end-start-radius: 12px;
+            border-end-end-radius: 12px;
+        }
+
+        &[data-self="false"]::before {
+            box-shadow: var(--gua-incoming-card-shadow);
+        }
+    }
+
+    .mx_EventTile[data-layout="group"]:has(> .mx_EventTile_line.mx_EventTile_sticker.mx_EventTile_mediaLine)
+        + .mx_EventTile_continuation[data-layout="group"]:not(
+            .mx_EventTile_info,
+            :has(> .mx_EventTile_line.mx_EventTile_sticker.mx_EventTile_mediaLine)
+        ),
+    .mx_EventTile[data-layout="group"]:has(> .mx_EventTile_line.mx_EventTile_sticker.mx_EventTile_mediaLine)
+        + .mx_MessagePanel_myReadMarker
+        + .mx_EventTile_continuation[data-layout="group"]:not(
+            .mx_EventTile_info,
+            :has(> .mx_EventTile_line.mx_EventTile_sticker.mx_EventTile_mediaLine)
+        ) {
+        padding-top: 8px;
+
+        &::before {
+            inset-block-start: 0;
+            border-start-start-radius: 12px;
+            border-start-end-radius: 12px;
+        }
+    }
+
+    /* In both layouts a sticker's reply quote and its load error sit on the wallpaper. */
+    .mx_EventTile > .mx_EventTile_line.mx_EventTile_sticker.mx_EventTile_mediaLine {
+        .mx_ReplyChain {
+            width: fit-content;
+            padding-block: 4px;
+            padding-inline-end: 8px;
+            border-radius: 2px 12px 12px 2px;
+            background-color: var(--gua-legibility-background);
+        }
+
+        /* A failed load renders a span with this class instead of the image. */
+        span.mx_MImageBody {
+            padding: 3px 8px;
+            border-radius: 12px;
+            background-color: var(--gua-legibility-background);
+            color: var(--cpd-color-text-primary);
         }
     }
 }
