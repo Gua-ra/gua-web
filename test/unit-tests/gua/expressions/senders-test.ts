@@ -5,11 +5,11 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
-import { type MatrixClient } from "matrix-js-sdk/src/matrix";
+import { type MatrixClient, MatrixEvent } from "matrix-js-sdk/src/matrix";
 import { mocked } from "jest-mock";
 
 import { uploadFile } from "../../../../src/ContentMessages";
-import { GifSendError, sendGif } from "../../../../src/gua/expressions/senders";
+import { GifSendError, sendGif, sendSticker } from "../../../../src/gua/expressions/senders";
 import { type GifItem } from "../../../../src/gua/expressions/klipy";
 
 jest.mock("../../../../src/ContentMessages", () => ({
@@ -144,5 +144,45 @@ describe("sendGif", () => {
             sendGif(client, { roomId: "!room" }, item, "", fetchFn("https://static.klipy.com/md.webp")),
         ).rejects.toThrow(GifSendError);
         expect(client.sendEvent).not.toHaveBeenCalled();
+    });
+});
+
+describe("ending the reply", () => {
+    const reply = new MatrixEvent({
+        type: "m.room.message",
+        event_id: "$question",
+        room_id: "!room",
+        sender: "@bob:gua.global",
+    });
+    const sticker = { url: "mxc://gua.global/cat", body: "Cat", info: { mimetype: "image/png" } };
+    let client: MatrixClient;
+
+    beforeEach(() => {
+        client = { sendEvent: jest.fn().mockResolvedValue({ event_id: "$sent" }) } as unknown as MatrixClient;
+        mocked(uploadFile).mockResolvedValue({ url: "mxc://gua.global/gif" });
+    });
+
+    it("ends it once a sticker or GIF that answered it is sent", async () => {
+        const endReply = jest.fn();
+        await sendSticker(client, { roomId: "!room", replyToEvent: reply, endReply }, sticker);
+        expect(endReply).toHaveBeenCalledTimes(1);
+
+        await sendGif(client, { roomId: "!room", replyToEvent: reply, endReply }, item, "", fetchFn());
+        expect(endReply).toHaveBeenCalledTimes(2);
+    });
+
+    it("keeps it when the send fails, for the next try", async () => {
+        mocked(client.sendEvent).mockRejectedValue(new Error("offline"));
+        const endReply = jest.fn();
+        await expect(
+            sendSticker(client, { roomId: "!room", replyToEvent: reply, endReply }, sticker),
+        ).rejects.toThrow();
+        expect(endReply).not.toHaveBeenCalled();
+    });
+
+    it("leaves the composer alone when the sticker answered nothing", async () => {
+        const endReply = jest.fn();
+        await sendSticker(client, { roomId: "!room", endReply }, sticker);
+        expect(endReply).not.toHaveBeenCalled();
     });
 });

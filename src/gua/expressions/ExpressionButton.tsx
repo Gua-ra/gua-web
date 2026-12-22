@@ -5,13 +5,15 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
-import React, { type JSX, useContext, useRef } from "react";
+import React, { type JSX, useContext, useEffect, useRef } from "react";
 import { type IEventRelation, type MatrixEvent, type Room } from "matrix-js-sdk/src/matrix";
 import { logger } from "matrix-js-sdk/src/logger";
 import classNames from "classnames";
 
 import { _t } from "../../languageHandler";
 import Modal from "../../Modal";
+import dis from "../../dispatcher/dispatcher";
+import { useScopedRoomContext } from "../../contexts/ScopedRoomContext";
 import ContextMenu, { aboveLeftOf, type MenuProps, useContextMenu } from "../../components/structures/ContextMenu";
 import { CollapsibleButton } from "../../components/views/rooms/CollapsibleButton";
 import { OverflowMenuContext } from "../../components/views/rooms/MessageComposerButtons";
@@ -41,9 +43,23 @@ export function ExpressionButton({
     gifProvider = bundledGifProvider(),
 }: Props): JSX.Element {
     const overflowMenuCloser = useContext(OverflowMenuContext);
+    const { timelineRenderingType } = useScopedRoomContext("timelineRenderingType");
     const [menuDisplayed, button, openMenu, closeMenu] = useContextMenu();
     const fileInput = useRef<HTMLInputElement>(null);
-    const target = { roomId: room.roomId, relation, replyToEvent };
+    const currentReply = useRef(replyToEvent);
+    useEffect(() => {
+        currentReply.current = replyToEvent;
+        return () => {
+            currentReply.current = undefined;
+        };
+    }, [replyToEvent]);
+
+    const endReply = (): void => {
+        // A GIF can take seconds to upload: a reply chosen meanwhile, or one in a chat opened meanwhile, stays.
+        if (!replyToEvent || currentReply.current?.getId() !== replyToEvent.getId()) return;
+        dis.dispatch({ action: "reply_to_event", event: null, context: timelineRenderingType });
+    };
+    const target = { roomId: room.roomId, relation, replyToEvent, endReply };
 
     const onFinished = (): void => {
         closeMenu();

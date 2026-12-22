@@ -5,15 +5,18 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
-import React from "react";
-import { fireEvent, render, screen } from "jest-matrix-react";
-import { type MatrixClient, Room } from "matrix-js-sdk/src/matrix";
+import React, { type JSX } from "react";
+import { act, fireEvent, render, screen, waitFor } from "jest-matrix-react";
+import { type MatrixClient, MatrixEvent, Room } from "matrix-js-sdk/src/matrix";
 import { mocked } from "jest-mock";
 
 import MatrixClientContext from "../../../../src/contexts/MatrixClientContext";
+import { ScopedRoomContextProvider } from "../../../../src/contexts/ScopedRoomContext";
+import { TimelineRenderingType } from "../../../../src/contexts/RoomContext";
+import defaultDispatcher from "../../../../src/dispatcher/dispatcher";
 import { ExpressionButton } from "../../../../src/gua/expressions/ExpressionButton";
 import { type GifProvider } from "../../../../src/gua/expressions/klipy";
-import { stubClient } from "../../../test-utils";
+import { getRoomContext, stubClient } from "../../../test-utils";
 
 function provider(isAvailable: boolean): GifProvider {
     return {
@@ -60,5 +63,84 @@ describe("ExpressionButton", () => {
     it("leaves GIFs out with the provider this version bundles", () => {
         renderButton();
         expect(screen.getByRole("button", { name: "Emoji and stickers" })).toBeInTheDocument();
+    });
+
+    describe("a sticker sent as a reply", () => {
+        const question = (id: string): MatrixEvent =>
+            new MatrixEvent({ type: "m.room.message", event_id: id, room_id: room.roomId, sender: "@bob:gua.global" });
+
+        function renderReplying(replyToEvent: MatrixEvent): ReturnType<typeof render> {
+            localStorage.setItem(
+                "mx_gua_recent_stickers_@userId:matrix.org",
+                JSON.stringify([{ body: "Cat", info: { mimetype: "image/png" }, url: "mxc://gua.global/cat" }]),
+            );
+            return render(button(replyToEvent));
+        }
+
+        function button(replyToEvent: MatrixEvent): JSX.Element {
+            return (
+                <MatrixClientContext.Provider value={client}>
+                    <ScopedRoomContextProvider
+                        {...getRoomContext(room, { timelineRenderingType: TimelineRenderingType.Thread })}
+                    >
+                        <ExpressionButton
+                            room={room}
+                            replyToEvent={replyToEvent}
+                            addEmoji={jest.fn()}
+                            gifProvider={provider(false)}
+                        />
+                    </ScopedRoomContextProvider>
+                </MatrixClientContext.Provider>
+            );
+        }
+
+        function sendRecentSticker(): void {
+            fireEvent.click(screen.getByRole("button", { name: "Emoji and stickers" }));
+            fireEvent.click(screen.getByRole("button", { name: "Sticker, Cat" }));
+        }
+
+        const replyEnded = { action: "reply_to_event", event: null, context: TimelineRenderingType.Thread };
+
+        afterEach(() => {
+            jest.restoreAllMocks();
+        });
+
+        it("ends the reply in the composer's own timeline once the sticker is sent", async () => {
+            const dispatch = jest.spyOn(defaultDispatcher, "dispatch");
+            renderReplying(question("$question"));
+            sendRecentSticker();
+            await waitFor(() => expect(dispatch).toHaveBeenCalledWith(replyEnded));
+            const [, , , content] = mocked(client.sendEvent).mock.calls[0] as unknown as [
+                string,
+                null,
+                string,
+                Record<string, any>,
+            ];
+            expect(content["m.relates_to"]["m.in_reply_to"]).toEqual({ event_id: "$question" });
+        });
+
+        it("keeps the reply when the sticker could not be sent", async () => {
+            const dispatch = jest.spyOn(defaultDispatcher, "dispatch");
+            mocked(client.sendEvent).mockRejectedValue(new Error("offline"));
+            renderReplying(question("$question"));
+            sendRecentSticker();
+            await waitFor(() => expect(client.sendEvent).toHaveBeenCalled());
+            await act(async () => {});
+            expect(dispatch).not.toHaveBeenCalledWith(replyEnded);
+        });
+
+        it("keeps a reply chosen while the sticker was sending", async () => {
+            const dispatch = jest.spyOn(defaultDispatcher, "dispatch");
+            let finishSending!: () => void;
+            mocked(client.sendEvent).mockReturnValue(
+                new Promise((resolve) => (finishSending = () => resolve({ event_id: "$sent" }))) as never,
+            );
+            const { rerender } = renderReplying(question("$question"));
+            sendRecentSticker();
+            await waitFor(() => expect(client.sendEvent).toHaveBeenCalled());
+            rerender(button(question("$another")));
+            await act(async () => finishSending());
+            expect(dispatch).not.toHaveBeenCalledWith(replyEnded);
+        });
     });
 });

@@ -29,6 +29,8 @@ export interface ExpressionTarget {
     roomId: string;
     relation?: IEventRelation;
     replyToEvent?: MatrixEvent;
+    /** Ends the composer's reply once a sticker or GIF that answered it is sent. */
+    endReply?: () => void;
 }
 
 export class GifSendError extends Error {}
@@ -116,6 +118,8 @@ async function send(
         (roomId) => client.sendEvent(roomId, threadId, type as EventType.RoomMessage, content as never),
         client,
     );
+    // Only after the send: a failed one keeps the reply for the next try, as on the phones.
+    if (target.replyToEvent) target.endReply?.();
 }
 
 async function download(fetchFn: typeof fetch, url: string): Promise<Blob> {
