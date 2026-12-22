@@ -124,9 +124,15 @@ Please see LICENSE files in the repository root for full details.
     --cpd-color-text-secondary: var(--cpd-color-gray-1100);
     --MessageTimestamp-color: var(--cpd-color-gray-1100);
     --cpd-color-text-link-external: var(--cpd-color-blue-1000);
+    --cpd-color-text-critical-primary: var(--cpd-color-red-1100);
 
     .mx_MediaBody {
         background: var(--gua-bubble);
+    }
+
+    /* The preview sets the grey itself rather than through text-secondary. */
+    .mx_LinkPreviewWidget {
+        color: var(--cpd-color-text-secondary);
     }
 }
 
@@ -159,6 +165,26 @@ Please see LICENSE files in the repository root for full details.
         --cpd-color-text-secondary: var(--cpd-color-gray-1100);
         --MessageTimestamp-color: var(--cpd-color-gray-1100);
         --cpd-color-text-link-external: var(--cpd-color-blue-1100);
+        --cpd-color-text-critical-primary: var(--cpd-color-red-1100);
+
+        .mx_LinkPreviewWidget {
+            color: var(--cpd-color-text-secondary);
+        }
+    }
+
+    /* Shading the card toward the page keeps it a darker band, which keeps the card's text above 4.5:1. */
+    .mx_RoomView[data-gua-bubble]
+        .mx_RoomView_body[data-gua-wallpaper]
+        .mx_EventTile[data-layout="group"][data-self="true"]:not(.mx_EventTile_info) {
+        &:hover,
+        &:focus-visible:focus-within,
+        &.mx_EventTile_actionBarFocused,
+        &.mx_EventTile_isEditing,
+        &.mx_EventTile_selected {
+            .mx_EventTile_line {
+                background-color: color-mix(in srgb, var(--gua-bubble), var(--cpd-color-bg-canvas-default) 25%);
+            }
+        }
     }
 }
 
@@ -269,6 +295,9 @@ Please see LICENSE files in the repository root for full details.
 
     /* Emotes, polls and locations have no bubble of their own, so they get one of the page colour. */
     .mx_EventTile.mx_EventTile_noBubble[data-layout="bubble"] .mx_EventTile_line {
+        /* The capsule lets the wallpaper through, so stock grey text can drop under 4.5:1 on it. */
+        --cpd-color-text-secondary: var(--cpd-color-gray-1100);
+
         border-radius: var(--cornerRadius);
         background-color: var(--gua-legibility-background);
 
@@ -477,4 +506,10 @@ Please see LICENSE files in the repository root for full details.
 .cpd-theme-light-hc .mx_RoomView_body[data-gua-wallpaper],
 .cpd-theme-dark-hc .mx_RoomView_body[data-gua-wallpaper] {
     --gua-legibility-background: var(--cpd-color-bg-canvas-default);
+}
+
+/* The stock poll edit marker is a faded grey that misses 4.5:1 on every background. */
+.mx_MPollBody h2 .mx_MPollBody_edited {
+    color: var(--cpd-color-text-secondary);
+    opacity: 1;
 }
