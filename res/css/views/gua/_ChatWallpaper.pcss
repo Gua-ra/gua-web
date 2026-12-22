@@ -144,6 +144,22 @@ Please see LICENSE files in the repository root for full details.
         .mx_EventTile[data-layout="group"][data-self="true"]:not(.mx_EventTile_info) {
         --cpd-color-text-link-external: var(--cpd-color-blue-1100);
     }
+
+    /* A dark incoming card is lighter than the page, so its secondary text, timestamps and links also take a higher
+       step of their ramp to keep 4.5:1, on the hover and mention bands too. */
+    .mx_RoomView_body[data-gua-wallpaper]
+        .mx_EventTile[data-layout="bubble"][data-self="false"]:not(
+            .mx_EventTile_info,
+            .mx_EventTile_noBubble,
+            .mx_EventTile_bubbleContainer,
+            .mx_EventTile_leftAlignedBubble
+        ),
+    .mx_RoomView_body[data-gua-wallpaper]
+        .mx_EventTile[data-layout="group"][data-self="false"]:not(.mx_EventTile_info) {
+        --cpd-color-text-secondary: var(--cpd-color-gray-1100);
+        --MessageTimestamp-color: var(--cpd-color-gray-1100);
+        --cpd-color-text-link-external: var(--cpd-color-blue-1100);
+    }
 }
 
 /* The stock hover and selection band is grey, which shows as a cut-out on a coloured card, so it takes a shade of
