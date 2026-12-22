@@ -14,6 +14,7 @@ import MatrixClientContext from "../../../../src/contexts/MatrixClientContext";
 import { ScopedRoomContextProvider } from "../../../../src/contexts/ScopedRoomContext";
 import { TimelineRenderingType } from "../../../../src/contexts/RoomContext";
 import defaultDispatcher from "../../../../src/dispatcher/dispatcher";
+import SettingsStore from "../../../../src/settings/SettingsStore";
 import { ExpressionButton } from "../../../../src/gua/expressions/ExpressionButton";
 import { type GifProvider } from "../../../../src/gua/expressions/klipy";
 import { getRoomContext, stubClient } from "../../../test-utils";
@@ -127,6 +128,33 @@ describe("ExpressionButton", () => {
             await waitFor(() => expect(client.sendEvent).toHaveBeenCalled());
             await act(async () => {});
             expect(dispatch).not.toHaveBeenCalledWith(replyEnded);
+        });
+
+        function scrollsOnSend(on: boolean): void {
+            const getValue = SettingsStore.getValue.bind(SettingsStore) as (...args: unknown[]) => unknown;
+            jest.spyOn(SettingsStore, "getValue").mockImplementation(((name: string, ...rest: unknown[]) =>
+                name === "scrollToBottomOnMessageSent"
+                    ? on
+                    : getValue(name, ...rest)) as typeof SettingsStore.getValue);
+        }
+
+        const scrolledThread = { action: "scroll_to_bottom", timelineRenderingType: TimelineRenderingType.Thread };
+
+        it("brings the sent sticker into view in its own timeline when that setting is on", async () => {
+            scrollsOnSend(true);
+            const dispatch = jest.spyOn(defaultDispatcher, "dispatch");
+            renderReplying(question("$question"));
+            sendRecentSticker();
+            await waitFor(() => expect(dispatch).toHaveBeenCalledWith(scrolledThread));
+        });
+
+        it("leaves the timeline where it is when that setting is off", async () => {
+            scrollsOnSend(false);
+            const dispatch = jest.spyOn(defaultDispatcher, "dispatch");
+            renderReplying(question("$question"));
+            sendRecentSticker();
+            await waitFor(() => expect(dispatch).toHaveBeenCalledWith(replyEnded));
+            expect(dispatch).not.toHaveBeenCalledWith(scrolledThread);
         });
 
         it("keeps a reply chosen while the sticker was sending", async () => {

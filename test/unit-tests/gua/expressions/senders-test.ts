@@ -186,3 +186,32 @@ describe("ending the reply", () => {
         expect(endReply).not.toHaveBeenCalled();
     });
 });
+
+describe("showing the sent sticker or GIF", () => {
+    const sticker = { url: "mxc://gua.global/cat", body: "Cat", info: { mimetype: "image/png" } };
+    let client: MatrixClient;
+
+    beforeEach(() => {
+        client = { sendEvent: jest.fn().mockResolvedValue({ event_id: "$sent" }) } as unknown as MatrixClient;
+        mocked(uploadFile).mockResolvedValue({ url: "mxc://gua.global/gif" });
+    });
+
+    it("brings it into view once it went to the client, sent or failed", async () => {
+        const showSent = jest.fn();
+        await sendSticker(client, { roomId: "!room", showSent }, sticker);
+        await sendGif(client, { roomId: "!room", showSent }, item, "", fetchFn());
+        expect(showSent).toHaveBeenCalledTimes(2);
+
+        mocked(client.sendEvent).mockRejectedValue(new Error("offline"));
+        await expect(sendSticker(client, { roomId: "!room", showSent }, sticker)).rejects.toThrow();
+        expect(showSent).toHaveBeenCalledTimes(3);
+    });
+
+    it("leaves the timeline alone when a GIF never reached the client", async () => {
+        const showSent = jest.fn();
+        await expect(
+            sendGif(client, { roomId: "!room", showSent }, item, "", fetchFn("https://static.klipy.com/md.webp")),
+        ).rejects.toThrow(GifSendError);
+        expect(showSent).not.toHaveBeenCalled();
+    });
+});

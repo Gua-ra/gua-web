@@ -13,6 +13,7 @@ import classNames from "classnames";
 import { _t } from "../../languageHandler";
 import Modal from "../../Modal";
 import dis from "../../dispatcher/dispatcher";
+import SettingsStore from "../../settings/SettingsStore";
 import { useScopedRoomContext } from "../../contexts/ScopedRoomContext";
 import ContextMenu, { aboveLeftOf, type MenuProps, useContextMenu } from "../../components/structures/ContextMenu";
 import { CollapsibleButton } from "../../components/views/rooms/CollapsibleButton";
@@ -53,13 +54,25 @@ export function ExpressionButton({
             currentReply.current = undefined;
         };
     }, [replyToEvent]);
+    const isShown = useRef(false);
+    useEffect(() => {
+        isShown.current = true;
+        return () => {
+            isShown.current = false;
+        };
+    }, []);
 
     const endReply = (): void => {
         // A GIF can take seconds to upload: a reply chosen meanwhile, or one in a chat opened meanwhile, stays.
         if (!replyToEvent || currentReply.current?.getId() !== replyToEvent.getId()) return;
         dis.dispatch({ action: "reply_to_event", event: null, context: timelineRenderingType });
     };
-    const target = { roomId: room.roomId, relation, replyToEvent, endReply };
+    const showSent = (): void => {
+        // A chat left while a GIF was uploading is not scrolled.
+        if (!isShown.current || !SettingsStore.getValue("scrollToBottomOnMessageSent")) return;
+        dis.dispatch({ action: "scroll_to_bottom", timelineRenderingType });
+    };
+    const target = { roomId: room.roomId, relation, replyToEvent, endReply, showSent };
 
     const onFinished = (): void => {
         closeMenu();

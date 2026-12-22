@@ -31,6 +31,8 @@ export interface ExpressionTarget {
     replyToEvent?: MatrixEvent;
     /** Ends the composer's reply once a sticker or GIF that answered it is sent. */
     endReply?: () => void;
+    /** Brings the composer's timeline to its newest message once a sticker or GIF went to the client. */
+    showSent?: () => void;
 }
 
 export class GifSendError extends Error {}
@@ -113,11 +115,16 @@ async function send(
 ): Promise<void> {
     const threadId =
         target.relation?.rel_type === THREAD_RELATION_TYPE.name ? (target.relation.event_id ?? null) : null;
-    await doMaybeLocalRoomAction(
-        target.roomId,
-        (roomId) => client.sendEvent(roomId, threadId, type as EventType.RoomMessage, content as never),
-        client,
-    );
+    try {
+        await doMaybeLocalRoomAction(
+            target.roomId,
+            (roomId) => client.sendEvent(roomId, threadId, type as EventType.RoomMessage, content as never),
+            client,
+        );
+    } finally {
+        // As after a text message, the echo comes into view whether it was sent or failed.
+        target.showSent?.();
+    }
     // Only after the send: a failed one keeps the reply for the next try, as on the phones.
     if (target.replyToEvent) target.endReply?.();
 }
