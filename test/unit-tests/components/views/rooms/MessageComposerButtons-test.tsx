@@ -198,7 +198,7 @@ describe("MessageComposerButtons", () => {
                 false,
             );
 
-            expect(getButtonLabels()).toEqual(["Emoji, stickers and GIFs", "Attachment", "More options"]);
+            expect(getButtonLabels()).toEqual(["Emoji and stickers", "Attachment", "More options"]);
         });
     });
 });

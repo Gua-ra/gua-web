@@ -1465,6 +1465,7 @@
             "library_update_failed": "Couldn't save the change",
             "no_stickers": "No stickers found",
             "open": "Emoji, stickers and GIFs",
+            "open_no_gifs": "Emoji and stickers",
             "remove_favourite": "Remove from favourites",
             "remove_recent": "Remove from recents",
             "save_sticker": "Save to my stickers",

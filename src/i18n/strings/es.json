@@ -183,6 +183,7 @@
             "library_update_failed": "No se pudo guardar el cambio",
             "no_stickers": "No se encontraron stickers",
             "open": "Emojis, stickers y GIF",
+            "open_no_gifs": "Emojis y stickers",
             "remove_favourite": "Quitar de favoritos",
             "remove_recent": "Quitar de recientes",
             "save_sticker": "Guardar en mis stickers",

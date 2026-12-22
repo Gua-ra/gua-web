@@ -183,6 +183,7 @@
             "library_update_failed": "Impossible d'enregistrer la modification",
             "no_stickers": "Aucun autocollant trouvé",
             "open": "Émojis, autocollants et GIF",
+            "open_no_gifs": "Émojis et autocollants",
             "remove_favourite": "Retirer des favoris",
             "remove_recent": "Retirer des récents",
             "save_sticker": "Ajouter à mes autocollants",
