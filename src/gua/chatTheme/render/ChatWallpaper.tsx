@@ -5,14 +5,12 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
-import React, { type JSX, type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import React, { type JSX, type RefObject, useEffect, useLayoutEffect, useState } from "react";
 import { type Room } from "matrix-js-sdk/src/matrix";
 
 import { useMatrixClientContext } from "../../../contexts/MatrixClientContext";
 import { BUBBLE_COLOURS } from "../model/bubbles";
 import { STOCK } from "../model/types";
-import { SendPulse } from "../live/timing";
-import { useSendPulse } from "../live/useSendPulse";
 import { useAppearance } from "../state/useAppearance";
 import { useEffectiveChatTheme } from "../state/useEffectiveChatTheme";
 import { type LiveOptions, WallpaperLayer } from "./WallpaperLayer";
@@ -27,13 +25,13 @@ const WALLPAPER_ATTRIBUTE = "data-gua-wallpaper";
 const BUBBLE_ATTRIBUTE = "data-gua-bubble";
 const BUBBLE_LIGHT = "--gua-bubble-light";
 const BUBBLE_DARK = "--gua-bubble-dark";
+const ROOM_LIVE: LiveOptions = { inDialog: false };
 
 export default function ThemedChat({ room, bodyRef }: Props): JSX.Element | null {
     const client = useMatrixClientContext();
     // A default photo still being read must not fade in over the wallpaper it replaces.
     const effective = useEffectiveChatTheme(client, room) ?? STOCK;
     const appearance = useAppearance();
-    const [pulse] = useState(() => new SendPulse());
 
     const hasWallpaper = effective.wallpaper.kind !== "none";
     const light = effective.bubble === "standard" ? undefined : BUBBLE_COLOURS[effective.bubble].light;
@@ -66,17 +64,12 @@ export default function ThemedChat({ room, bodyRef }: Props): JSX.Element | null
         };
     }, [bodyRef, bodyMounted, hasWallpaper, light, dark]);
 
-    const onSend = useCallback(() => pulse.send(performance.now()), [pulse]);
-    useSendPulse(client, room, onSend);
-
-    const live = useMemo<LiveOptions>(() => ({ inDialog: false, pulse }), [pulse]);
-
     if (!hasWallpaper) return null;
     return (
         <WallpaperLayer
             wallpaper={effective.wallpaper}
             appearance={appearance}
-            live={live}
+            live={ROOM_LIVE}
             className="mx_GuaChatWallpaper"
         />
     );

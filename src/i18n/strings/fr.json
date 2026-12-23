@@ -130,8 +130,6 @@
                 "sunset": "Crépuscule"
             },
             "preview_label": "Aperçu de l’arrière-plan : %(name)s",
-            "preview_send": "Lire l’effet du fond d’écran",
-            "preview_send_hint": "Montre comment le fond d’écran réagit quand vous envoyez un message.",
             "previewing": "Aperçu de %(name)s. Sélectionnez « %(action)s » pour le conserver.",
             "sample": {
                 "incoming": "Qu’en pensez-vous ?",

@@ -10,7 +10,7 @@ import { logger } from "matrix-js-sdk/src/logger";
 
 import { type Artwork } from "../model/artworks";
 import { plateUrl } from "../model/artworkAssets";
-import { liveFrame, liveRenderScale, pulseOrigin } from "../model/layout";
+import { liveFrame, liveRenderScale } from "../model/layout";
 import { buildInTurn } from "./buildQueue";
 import { runFrameLoop } from "./frameLoop";
 import { loadPlate, plateSize } from "./plate";
@@ -18,7 +18,7 @@ import { hasArtworkFailed, LiveWallpaperRenderer, openContext, releaseContext } 
 import { LIVE_SHADERS } from "./liveShaders";
 import { SlowFrameCheck, wallpaperSlowFrames } from "./slowFrames";
 import { stopThumbnails } from "./ThumbnailAnimator";
-import { LiveWallpaperClock, type SendPulse, type WallpaperMotion, wallpaperMotion } from "./timing";
+import { LiveWallpaperClock, type WallpaperMotion, wallpaperMotion } from "./timing";
 import { useMotionConditions } from "./useMotionConditions";
 
 interface Props {
@@ -30,7 +30,6 @@ interface Props {
     inDialog: boolean;
     /** Holds the current frame, for an outgoing wallpaper while the next one fades in. */
     frozen?: boolean;
-    pulse?: SendPulse;
     onMotion?: (motion: WallpaperMotion) => void;
 }
 
@@ -108,7 +107,7 @@ interface Surface {
  * keeps the still until the artwork or room changes.
  */
 export function LiveWallpaperCanvas(props: Props): JSX.Element {
-    const { artwork, dark, width, height, inDialog, frozen, pulse, onMotion } = props;
+    const { artwork, dark, width, height, inDialog, frozen, onMotion } = props;
     const wrapperRef = useRef<HTMLDivElement>(null);
     const frag = useShaderSource(artwork);
     const [surface, setSurface] = useState<Surface | null>(null);
@@ -134,7 +133,7 @@ export function LiveWallpaperCanvas(props: Props): JSX.Element {
     });
 
     const clockRef = useRef<LiveWallpaperClock | null>(null);
-    const drawRef = useRef<(nowMs: number, animating: boolean) => void>(() => {});
+    const drawRef = useRef<() => void>(() => {});
 
     useEffect(() => {
         const wrapper = wrapperRef.current;
@@ -173,7 +172,7 @@ export function LiveWallpaperCanvas(props: Props): JSX.Element {
     }, [artwork.id, frag]);
 
     useLayoutEffect(() => {
-        drawRef.current = (nowMs: number, animating: boolean): void => {
+        drawRef.current = (): void => {
             const clock = clockRef.current;
             const wrapper = wrapperRef.current;
             // The frame loop can outlive the element by a frame.
@@ -183,8 +182,9 @@ export function LiveWallpaperCanvas(props: Props): JSX.Element {
                 offset: live.offset,
                 time: clock.time,
                 dark,
-                pulse: animating && pulse ? pulse.at(nowMs) : 0,
-                origin: pulseOrigin(live, { left: 0, right: width, top: 0, bottom: height }),
+                // The shaders keep the send effect, which stays off: no pulse, and (0, 0) is each shader's default spot.
+                pulse: 0,
+                origin: [0, 0],
             });
             wrapper.style.opacity = String(clock.restartOpacity);
             setHasDrawn(true);
@@ -204,21 +204,21 @@ export function LiveWallpaperCanvas(props: Props): JSX.Element {
         clock.resume();
         let check = new SlowFrameCheck();
         return runFrameLoop(clock, (now) => {
-            drawRef.current(now, true);
+            drawRef.current();
             if (!check.onFrame(now)) return;
             if (stopThumbnails()) check = new SlowFrameCheck();
             else wallpaperSlowFrames.report();
         });
     }, [motion, artwork.stillTime]);
 
-    // Resizing clears the canvas, so it is redrawn before the browser paints. A held frame shows no pulse.
+    // Resizing clears the canvas, so it is redrawn before the browser paints.
     const { canvasWidth, canvasHeight } = live;
     useLayoutEffect(() => {
         if (!surface) return;
         const { canvas } = surface;
         if (canvas.width !== canvasWidth) canvas.width = canvasWidth;
         if (canvas.height !== canvasHeight) canvas.height = canvasHeight;
-        if (motion !== "still") drawRef.current(performance.now(), motion === "animating");
+        if (motion !== "still") drawRef.current();
     }, [surface, canvasWidth, canvasHeight, dark, motion]);
 
     useLayoutEffect(() => {

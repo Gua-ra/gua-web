@@ -130,8 +130,6 @@
                 "sunset": "Atardecer"
             },
             "preview_label": "Vista previa del fondo: %(name)s",
-            "preview_send": "Reproducir el efecto del fondo de pantalla",
-            "preview_send_hint": "Muestra cómo reacciona el fondo de pantalla cuando envías un mensaje.",
             "previewing": "Vista previa de %(name)s. Selecciona «%(action)s» para conservarlo.",
             "sample": {
                 "incoming": "¿Qué tal se ve?",

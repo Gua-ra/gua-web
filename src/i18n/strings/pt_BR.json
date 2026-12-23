@@ -130,8 +130,6 @@
                 "sunset": "Pôr do sol"
             },
             "preview_label": "Prévia do fundo: %(name)s",
-            "preview_send": "Reproduzir o efeito do papel de parede",
-            "preview_send_hint": "Mostra como o papel de parede reage quando você envia uma mensagem.",
             "previewing": "Prévia de %(name)s. Selecione “%(action)s” para manter.",
             "sample": {
                 "incoming": "Como ficou?",

@@ -6,9 +6,8 @@ Please see LICENSE files in the repository root for full details.
 */
 
 import React, { type JSX, useEffect } from "react";
-import { fireEvent, render, screen } from "jest-matrix-react";
+import { render, screen } from "jest-matrix-react";
 
-import { SendPulse } from "../../../../src/gua/chatTheme/live/timing";
 import { type ArtworkId, getArtwork } from "../../../../src/gua/chatTheme/model/artworks";
 import { artworkTheme } from "../../../../src/gua/chatTheme/model/types";
 import * as WallpaperLayerModule from "../../../../src/gua/chatTheme/render/WallpaperLayer";
@@ -72,13 +71,12 @@ describe("ChatThemePreview", () => {
         expect(preloaded).toEqual([]);
     });
 
-    it("plays the effect only from the play button, which says what the effect shows", () => {
+    it("animates a live artwork and offers no button over it while it moves", () => {
         function MovingLayer({ live }: Parameters<typeof WallpaperLayerModule.WallpaperLayer>[0]): JSX.Element {
             useEffect(() => live?.onMotion?.("animating"), [live]);
             return <div />;
         }
-        jest.spyOn(WallpaperLayerModule, "WallpaperLayer").mockImplementation(MovingLayer);
-        const send = jest.spyOn(SendPulse.prototype, "send");
+        const layer = jest.spyOn(WallpaperLayerModule, "WallpaperLayer").mockImplementation(MovingLayer);
         render(
             <ChatThemePreview
                 theme={artworkTheme("glacier-lake")}
@@ -87,10 +85,7 @@ describe("ChatThemePreview", () => {
             />,
         );
 
-        const play = screen.getByRole("button", { name: "Play the wallpaper effect" });
-        expect(play).toHaveAccessibleDescription("Shows how the wallpaper reacts when you send a message.");
-        expect(send).not.toHaveBeenCalled();
-        fireEvent.click(play);
-        expect(send).toHaveBeenCalledTimes(1);
+        expect(layer.mock.lastCall![0].live).toEqual({ inDialog: true });
+        expect(screen.queryByRole("button")).toBeNull();
     });
 });
