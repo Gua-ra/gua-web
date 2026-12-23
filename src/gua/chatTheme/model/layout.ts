@@ -14,10 +14,6 @@ export interface Rect {
     height: number;
 }
 
-/** The shaders' default send pulse spot, as fractions of the visible chat from its bottom-left. */
-const PULSE_SPOT_X = 0.83;
-const PULSE_SPOT_Y = 0.113;
-
 /** CSS `background-size: cover` with percentage positions: align 0 pins the left or top edge, 1 the right or bottom. */
 export function aspectFill(
     frameWidth: number,
@@ -74,22 +70,4 @@ export function liveFrame(
         frame,
         scale,
     };
-}
-
-/** Where the chat shows, relative to the view's top-left corner. */
-export interface VisibleChat {
-    left: number;
-    right: number;
-    top: number;
-    bottom: number;
-}
-
-/**
- * `u_origin` for a send pulse: the default spot on the visible chat, in frame render pixels with y from the bottom.
- * Not mirrored for right-to-left layouts, as on iOS.
- */
-export function pulseOrigin(live: LiveFrame, chat: VisibleChat): [number, number] {
-    const spotX = chat.left + (chat.right - chat.left) * PULSE_SPOT_X;
-    const spotY = chat.bottom - (chat.bottom - chat.top) * PULSE_SPOT_Y;
-    return [(spotX - live.frame.x) * live.scale, live.resolution[1] - (spotY - live.frame.y) * live.scale];
 }

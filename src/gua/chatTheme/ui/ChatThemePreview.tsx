@@ -5,16 +5,14 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
-import React, { type JSX, type MouseEvent, useMemo, useState } from "react";
-import { IconButton } from "@vector-im/compound-web";
-import SendSolidIcon from "@vector-im/compound-design-tokens/assets/web/icons/send-solid";
+import React, { type JSX, type MouseEvent, useEffect } from "react";
 
 import { _t } from "../../../languageHandler";
+import { stillUrl } from "../model/artworkAssets";
 import { bubbleColour } from "../model/bubbles";
 import { themeName } from "../model/names";
-import { type ChatTheme, photoCredit, shownBubble } from "../model/types";
-import { SendPulse, type WallpaperMotion } from "../live/timing";
-import { WallpaperLayer } from "../render/WallpaperLayer";
+import { type ChatTheme, photoCredit, shownBubble, type Wallpaper } from "../model/types";
+import { type LiveOptions, WallpaperLayer } from "../render/WallpaperLayer";
 import { type Appearance } from "../state/useAppearance";
 import { PhotoCreditLine } from "./ChatPhotoCredits";
 import { isLiveWallpaper } from "./ChatThemeTile";
@@ -32,17 +30,23 @@ function compoundTheme({ dark, increasedContrast }: Appearance): string {
     return `cpd-theme-${dark ? "dark" : "light"}${increasedContrast ? "-hc" : ""}`;
 }
 
-/**
- * The send button shows only while the artwork moves, not while reduced motion, a failed shader or slow frames hold
- * it still.
- */
+/** Loads a photo's other file early, so its credit does not show over the old photo when the appearance changes. */
+function usePhotoPreload(wallpaper: Wallpaper, dark: boolean): void {
+    const photo = wallpaper.kind === "art" && photoCredit(wallpaper, dark) ? wallpaper.art : undefined;
+    useEffect(() => {
+        if (!photo) return;
+        const other = stillUrl(photo, !dark);
+        if (other !== stillUrl(photo, dark)) new Image().src = other;
+    }, [photo, dark]);
+}
+
+const PREVIEW_LIVE: LiveOptions = { inDialog: true };
+
 export function ChatThemePreview({ theme, appearance, live, localPhoto, onPhotoCredits }: Props): JSX.Element {
-    const [pulse] = useState(() => new SendPulse());
-    const [motion, setMotion] = useState<WallpaperMotion>("still");
     const animates = live && isLiveWallpaper(theme.wallpaper);
-    const liveOptions = useMemo(() => ({ inDialog: true, pulse, onMotion: setMotion }), [pulse]);
     const outgoing = bubbleColour(shownBubble(theme, appearance.dark), appearance.dark);
-    const credit = photoCredit(theme.wallpaper);
+    const credit = photoCredit(theme.wallpaper, appearance.dark);
+    usePhotoPreload(theme.wallpaper, appearance.dark);
 
     return (
         <>
@@ -50,12 +54,12 @@ export function ChatThemePreview({ theme, appearance, live, localPhoto, onPhotoC
                 className={`mx_GuaThemePreview ${compoundTheme(appearance)}`}
                 data-gua-wallpaper={theme.wallpaper.kind === "none" ? undefined : ""}
                 role="group"
-                aria-label={`${_t("gua|chat_theme|preview_label")}: ${themeName(theme, appearance.dark)}`}
+                aria-label={_t("gua|chat_theme|preview_label", { name: themeName(theme, appearance.dark) })}
             >
                 <WallpaperLayer
                     wallpaper={theme.wallpaper}
                     appearance={appearance}
-                    live={animates ? liveOptions : undefined}
+                    live={animates ? PREVIEW_LIVE : undefined}
                     small
                     localPhoto={localPhoto}
                 />
@@ -71,17 +75,6 @@ export function ChatThemePreview({ theme, appearance, live, localPhoto, onPhotoC
                         {_t("gua|chat_theme|sample|outgoing")}
                     </span>
                 </div>
-                {animates && motion !== "still" && (
-                    <IconButton
-                        className="mx_Dialog_nonDialogButton mx_GuaThemePreview_send"
-                        size="32px"
-                        kind="primary"
-                        tooltip={_t("gua|chat_theme|preview_send")}
-                        onClick={() => pulse.send(performance.now())}
-                    >
-                        <SendSolidIcon />
-                    </IconButton>
-                )}
             </div>
             {credit && onPhotoCredits && <PhotoCreditLine credit={credit} onClick={onPhotoCredits} />}
         </>

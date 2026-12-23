@@ -40,6 +40,12 @@ float iv(vec2 c){float x=ihm(c.x);return icube(ihm(x*13.0+c.y*56.0+x*c.y*19.0+11
 // vnoise on the exact hash, so no lattice value can jump between 0 and 1 where the GPU fuses.
 float ivnoise(vec2 p){vec2 i=floor(p);vec2 f=fract(p);f=f*f*(3.0-2.0*f);
   return mix(mix(iv(i),iv(i+vec2(1.0,0.0)),f.x),mix(iv(i+vec2(0.0,1.0)),iv(i+vec2(1.0,1.0)),f.x),f.y)/1019.0;}
+// Sizes in device pixels are the Lab preview's, 1720 pixels tall. Frames 1200 pixels or taller draw them unchanged.
+// Shorter frames, such as gallery tiles, scale them down, reaching the still's scale at 600 pixels and below.
+float dotScale(){return min(1.0,max(u_res.y/1720.0,(u_res.y-600.0)/600.0*(1.0-600.0/1720.0)+600.0/1720.0));}
+// A dot scaled below the floor is drawn at the floor and dimmed by the area it lost. smin keeps a dot from shrinking
+// past that scale. x: radius, y: gain.
+vec2 dotSize(float r,float smin){float s=max(dotScale(),smin);float rs=r*s;float re=max(rs,1.2*clamp(2.0-2.0*s,0.0,1.0));return vec2(re,re>rs?rs*rs/(re*re):1.0);}
 void main(){
   float asp=u_res.x/u_res.y;
   vec2 q=gl_FragCoord.xy/u_res.y;
@@ -91,8 +97,8 @@ void main(){
   } else {
     // Shallow water seen at a low angle: deeper aqua at the top, pale over the sand below.
     float bb=bubbleBand(q.y);
-    col=mix(vec3(0.9529,0.9725,0.9647),vec3(0.8667,0.9412,0.9451),smoothstep(0.05,0.55,q.y));
-    col=mix(col,vec3(0.7490,0.8824,0.8980),smoothstep(0.55,1.0,q.y));
+    col=mix(vec3(0.8824,0.9451,0.9333),vec3(0.7882,0.9255,0.9333),smoothstep(0.05,0.55,q.y));
+    col=mix(col,vec3(0.7020,0.8745,0.8980),smoothstep(0.55,1.0,q.y));
     // Swell crests: thin bright lines that compress towards the top (perspective).
     float zy=1.0/(1.25-q.y);
     float cr=sin(zy*26.0+2.0*sin(q.x*5.0*zy*0.5+t*0.20)+1.2*sin(q.x*13.0-t*0.25)-t*0.55);
@@ -117,10 +123,11 @@ void main(){
       float on=step(mix(0.90,0.55,topk)-0.45*boost,h)*(1.0-0.6*bb);
       float tw=pow(max(sin(t*(0.9+h*1.4)+h*40.0),0.0),4.0)*(0.3+0.7*brk);
       tw=max(tw,boost*(0.6+0.4*sin(u_time*7.0+h*30.0)));
-      float sz=mix(1.2,2.8,fract(h*7.3))*(1.0-fi*0.25)*(1.0+0.6*boost);
+      vec2 gsz=dotSize(mix(1.2,2.8,fract(h*7.3))*(1.0-fi*0.25)*(1.0+0.6*boost),0.0);
+      float sz=gsz.x;
       vec2 av=abs(v);
       float star=exp(-dot(v,v)/(sz*sz))+0.7*exp(-av.x/(sz*2.6)-sq(av.y/(sz*0.30)))+0.7*exp(-av.y/(sz*2.6)-sq(av.x/(sz*0.30)));
-      gl+=star*tw*on;
+      gl+=star*tw*on*gsz.y;
     }
     col=mix(col,vec3(0.6235,0.8275,0.8627),clamp(sg*0.55,0.0,1.0));
     col=mix(col,vec3(1.0),clamp(gl,0.0,1.0));

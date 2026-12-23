@@ -13,6 +13,7 @@ import { type MatrixClient, MatrixEvent, Room } from "matrix-js-sdk/src/matrix";
 
 import ThemedChat from "../../../../src/gua/chatTheme/render/ChatWallpaper";
 import { ChatThemeWallpaper } from "../../../../src/gua/chatTheme/lazy";
+import { ARTWORK_ALIASES } from "../../../../src/gua/chatTheme/model/artworks";
 import { makeLocalDefaultPhoto } from "../../../../src/gua/chatTheme/state/localDefaultPhoto";
 import SettingsStore from "../../../../src/settings/SettingsStore";
 import { Layout } from "../../../../src/settings/enums/Layout";
@@ -114,6 +115,18 @@ describe("ChatWallpaper", () => {
         const still = container.querySelector<HTMLImageElement>(".mx_GuaWallpaper_still")!;
         expect(still.style.objectPosition).toBe("78% 19%");
         expect(container.querySelector(".mx_GuaWallpaper_grain")).not.toBeNull();
+    });
+
+    it.each([...ARTWORK_ALIASES])("draws the artwork that replaced the retired %s", (retired, replacement) => {
+        const layers = [retired, replacement].map((art) => {
+            setState("global.gua.room.background", { v: 1, kind: "art", art, bubble: "pink", fallback_preset: "mint" });
+            const { container, unmount } = renderWallpaper();
+            expect(container.querySelector(".mx_GuaWallpaper_still")).not.toBeNull();
+            const layer = container.querySelector(".mx_GuaWallpaper_layer")!.innerHTML;
+            unmount();
+            return layer;
+        });
+        expect(layers[0]).toBe(layers[1]);
     });
 
     it("draws the fallback preset of an artwork this build lacks, keeping the theme's bubbles", () => {

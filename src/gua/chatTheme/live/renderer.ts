@@ -8,6 +8,7 @@ Please see LICENSE files in the repository root for full details.
 import { logger } from "matrix-js-sdk/src/logger";
 
 import { type ArtworkId } from "../model/artworks";
+import { nextAnimationFrame } from "./frameLoop";
 import { OFFSET_UNIFORM, withFrameOffset } from "./shaderSource";
 
 const VERTEX_SHADER = "attribute vec2 p;void main(){gl_Position=vec4(p,0.0,1.0);}";
@@ -29,11 +30,16 @@ export const CONTEXT_ATTRIBUTES: WebGLContextAttributes = {
     failIfMajorPerformanceCaveat: true,
 };
 
-/** An artwork whose shader failed to build stays still for the rest of the session. */
+/** An artwork whose shader or plate cannot be used stays still for the rest of the session. */
 const failedArtworks = new Set<ArtworkId>();
 
-export function hasShaderFailed(artwork: ArtworkId): boolean {
+export function hasArtworkFailed(artwork: ArtworkId): boolean {
     return failedArtworks.has(artwork);
+}
+
+export function failArtwork(artwork: ArtworkId, reason: unknown): void {
+    failedArtworks.add(artwork);
+    logger.warn(`Live wallpaper ${artwork} stays still for this session: ${reason}`);
 }
 
 export function openContext(canvas: HTMLCanvasElement): WebGLRenderingContext | null {
@@ -44,8 +50,6 @@ export function openContext(canvas: HTMLCanvasElement): WebGLRenderingContext | 
 export function releaseContext(gl: WebGLRenderingContext): void {
     gl.getExtension("WEBGL_lose_context")?.loseContext();
 }
-
-const nextAnimationFrame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()));
 
 export interface LiveUniforms {
     resolution: [number, number];
@@ -61,6 +65,8 @@ const UNIFORM_NAMES = ["u_res", "u_time", "u_dark", "u_pulse", "u_tilt", "u_orig
 type UniformLocations = Record<(typeof UNIFORM_NAMES)[number], WebGLUniformLocation | null>;
 
 export class LiveWallpaperRenderer {
+    private plate: WebGLTexture | null = null;
+
     private constructor(
         private readonly gl: WebGLRenderingContext,
         private readonly program: WebGLProgram,
@@ -78,7 +84,7 @@ export class LiveWallpaperRenderer {
         frag: string,
         nextFrame: () => Promise<void> = nextAnimationFrame,
     ): Promise<LiveWallpaperRenderer | null> {
-        if (failedArtworks.has(artwork)) return null;
+        if (failedArtworks.has(artwork) || gl.isContextLost()) return null;
         const build = startProgram(gl, withFrameOffset(frag));
         if (!build) return null;
 
@@ -92,24 +98,48 @@ export class LiveWallpaperRenderer {
 
         const program = finishProgram(gl, build);
         if (typeof program === "string") {
-            if (!gl.isContextLost()) {
-                failedArtworks.add(artwork);
-                logger.warn(`Live wallpaper ${artwork} stays still for this session: ${program}`);
-            }
+            if (!gl.isContextLost()) failArtwork(artwork, program);
             return null;
         }
 
-        gl.useProgram(program);
         const buffer = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
         gl.bufferData(gl.ARRAY_BUFFER, FULL_SCREEN_TRIANGLE, gl.STATIC_DRAW);
         gl.enableVertexAttribArray(0);
-        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
         const uniforms = Object.fromEntries(
             UNIFORM_NAMES.map((name) => [name, gl.getUniformLocation(program, name)]),
         ) as UniformLocations;
-        return new LiveWallpaperRenderer(gl, program, buffer, uniforms);
+        const renderer = new LiveWallpaperRenderer(gl, program, buffer, uniforms);
+        renderer.bind();
+        return renderer;
+    }
+
+    /** Makes the context draw this artwork. Only needed again where several renderers share one context. */
+    public bind(): void {
+        const { gl } = this;
+        gl.useProgram(this.program);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+        if (this.plate) gl.bindTexture(gl.TEXTURE_2D, this.plate);
+    }
+
+    /**
+     * Replaces the picture the shader reads. It stays on texture unit 0, where a sampler looks by default. WebGL ignores
+     * its own unpack settings for an ImageBitmap, so it arrives flipped.
+     */
+    public setPlate(plate: ImageBitmap): void {
+        const { gl } = this;
+        this.plate ??= gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, this.plate);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, plate);
+        // A size that is no power of two needs clamped edges and no mipmaps.
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        const error = gl.getError();
+        if (error !== gl.NO_ERROR && !gl.isContextLost()) throw new Error(`WebGL error ${error}`);
     }
 
     public draw(u: LiveUniforms): void {
@@ -129,6 +159,7 @@ export class LiveWallpaperRenderer {
     public dispose(): void {
         this.gl.deleteBuffer(this.buffer);
         this.gl.deleteProgram(this.program);
+        this.gl.deleteTexture(this.plate);
     }
 }
 

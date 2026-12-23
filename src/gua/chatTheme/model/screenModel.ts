@@ -46,6 +46,11 @@ export function isTileSelected(state: ThemeScreenState, tile: ChatTheme): boolea
     return !state.isCurrentUnreadable && themesEqual(tile, state.current);
 }
 
+/** Only an earlier version uploaded the default's photo. */
+export function isDefaultPhotoUploaded({ mode, current: { wallpaper } }: ThemeScreenState): boolean {
+    return mode === "default" && wallpaper.kind === "photo" && wallpaper.photo.url.startsWith("mxc://");
+}
+
 /** What the pickers start from. A chat following the default starts from it without its photo, which stays private. */
 export function baseTheme(state: ThemeScreenState): ChatTheme {
     if (state.mode !== "chat" || state.hasOwnContent || !isStock(state.current)) return state.current;

@@ -5,7 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
-.mx_GuaThemePanel {
+.mx_GuaThemePanel,
+.mx_GuaThemePanel_gallery {
     display: flex;
     flex-direction: column;
     gap: var(--cpd-space-4x);
@@ -42,6 +43,11 @@ Please see LICENSE files in the repository root for full details.
     }
 }
 
+/* So that a low window still shows the wallpaper picker's No wallpaper. */
+.mx_GuaThemeSubView > .mx_GuaThemePreview {
+    min-height: min(220px, 24vh);
+}
+
 .mx_GuaThemePreview_messages {
     display: flex;
     flex-direction: column;
@@ -75,20 +81,21 @@ Please see LICENSE files in the repository root for full details.
     background-color: $eventbubble-self-bg;
 }
 
-.mx_GuaThemePreview_send {
-    position: absolute;
-    right: var(--cpd-space-3x);
-    bottom: var(--cpd-space-3x);
-}
-
 .mx_GuaThemePanel_credit {
     align-self: center;
+}
+
+.mx_GuaThemePanel_card {
+    border-radius: 16px;
+    border: 1px solid var(--cpd-color-border-interactive-secondary);
 }
 
 .mx_GuaThemePanel_buttons {
     display: flex;
     justify-content: center;
     gap: var(--cpd-space-10x);
+    padding: var(--cpd-space-4x);
+    border-block-end: 1px solid var(--cpd-color-border-interactive-secondary);
 }
 
 .mx_GuaThemePanel_roundButton {
@@ -107,6 +114,61 @@ Please see LICENSE files in the repository root for full details.
         cursor: default;
         color: var(--cpd-color-text-disabled);
     }
+}
+
+.mx_GuaChoosePhotoRow,
+.mx_GuaThemeRow {
+    display: flex;
+    align-items: center;
+    gap: var(--cpd-space-3x);
+    box-sizing: border-box;
+    width: 100%;
+    padding: var(--cpd-space-3x) var(--cpd-space-4x);
+    border: none;
+    border-radius: 16px;
+    background: none;
+    cursor: pointer;
+    font: var(--cpd-font-body-md-semibold);
+    color: var(--cpd-color-text-primary);
+    text-align: start;
+}
+
+.mx_GuaChoosePhotoRow:disabled,
+.mx_GuaChoosePhotoRow[aria-disabled="true"],
+.mx_GuaThemeRow_disabled {
+    cursor: default;
+    color: var(--cpd-color-text-disabled);
+
+    .mx_GuaChoosePhotoRow_icon,
+    .mx_GuaChoosePhotoRow_caption,
+    .mx_GuaThemeRow_icon {
+        color: inherit;
+    }
+}
+
+.mx_GuaChoosePhotoRow_icon,
+.mx_GuaThemeRow_icon {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    color: var(--cpd-color-icon-secondary);
+}
+
+.mx_GuaChoosePhotoRow_text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.mx_GuaChoosePhotoRow_caption {
+    font: var(--cpd-font-body-sm-regular);
+    color: var(--cpd-color-text-secondary);
+}
+
+.mx_GuaChoosePhotoRow_file {
+    display: none;
 }
 
 .mx_GuaThemePanel_circle {
@@ -135,6 +197,7 @@ Please see LICENSE files in the repository root for full details.
 
 .mx_GuaThemePanel_actions {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: var(--cpd-space-2x);
 }
@@ -168,10 +231,6 @@ Please see LICENSE files in the repository root for full details.
     }
 }
 
-.mx_GuaThemeSubView_photo {
-    align-self: flex-start;
-}
-
 .mx_GuaThemePanel_note {
     margin: 0;
     font: var(--cpd-font-body-sm-regular);
@@ -179,6 +238,14 @@ Please see LICENSE files in the repository root for full details.
 
     p {
         margin: 0;
+    }
+}
+
+/* Increase Contrast is .cpd-theme-dark-hc, so it keeps text-secondary. */
+.cpd-theme-dark {
+    .mx_GuaChoosePhotoRow_caption,
+    .mx_GuaThemePanel_note {
+        color: var(--cpd-color-gray-1000);
     }
 }
 
@@ -334,10 +401,9 @@ Please see LICENSE files in the repository root for full details.
     gap: var(--cpd-space-1x);
 }
 
-/* No line limit, so the author's name always shows in full. */
 .mx_GuaThemeTile_caption {
-    font: var(--cpd-font-body-xs-regular);
-    color: var(--cpd-color-text-secondary);
+    font: var(--cpd-font-body-xs-semibold);
+    color: var(--cpd-color-text-primary);
     text-align: center;
     overflow-wrap: anywhere;
     cursor: pointer;
@@ -345,12 +411,6 @@ Please see LICENSE files in the repository root for full details.
 
 .mx_GuaThemeTile_disabled + .mx_GuaThemeTile_caption {
     cursor: default;
-}
-
-.mx_GuaThemeTile_captionName {
-    display: block;
-    font: var(--cpd-font-body-xs-semibold);
-    color: var(--cpd-color-text-primary);
 }
 
 .mx_GuaThemeSwatch {
@@ -387,6 +447,37 @@ Please see LICENSE files in the repository root for full details.
     background-color: $eventbubble-self-bg;
 }
 
+.mx_GuaThemeTiles:has(> .mx_GuaThemeRow) {
+    display: block;
+    padding: 0;
+    border-block-start: 1px solid var(--cpd-color-border-interactive-secondary);
+}
+
+.mx_GuaThemeRow {
+    position: relative;
+
+    &:has(> .mx_GuaThemeTile_input:focus-visible) {
+        outline: 2px solid var(--cpd-color-border-focused);
+        outline-offset: -2px;
+    }
+
+    .mx_GuaThemeTile_current,
+    .mx_GuaThemeTile_check {
+        position: static;
+        flex: none;
+    }
+
+    /* Centred under the chevron of Choose a photo. */
+    .mx_GuaThemeTile_check {
+        margin-inline: 2px;
+    }
+}
+
+.mx_GuaThemeRow_name {
+    flex: 1;
+    min-width: 0;
+}
+
 .mx_GuaThemeDefault {
     display: flex;
     align-items: center;
@@ -398,14 +489,15 @@ Please see LICENSE files in the repository root for full details.
     }
 }
 
+/* The settings subsection would size it to its text. */
+.mx_GuaThemeDefault_panel {
+    justify-self: stretch;
+}
+
 .mx_GuaThemeDefault_name {
     flex: 1;
     font: var(--cpd-font-body-md-semibold);
     color: var(--cpd-color-text-primary);
-}
-
-.mx_GuaThemeSubView_file {
-    display: none;
 }
 
 .mx_GuaPhotoEditor_frame {
@@ -450,7 +542,14 @@ Please see LICENSE files in the repository root for full details.
 
 .mx_GuaPhotoCredits_photo {
     display: flex;
-    gap: var(--cpd-space-4x);
+    flex-wrap: wrap;
+    gap: var(--cpd-space-2x) var(--cpd-space-4x);
+}
+
+.mx_GuaPhotoCredits_file {
+    display: flex;
+    flex: 1 1 220px;
+    gap: var(--cpd-space-3x);
 }
 
 .mx_GuaPhotoCredits_thumbnail {
@@ -475,7 +574,13 @@ Please see LICENSE files in the repository root for full details.
 }
 
 .mx_GuaPhotoCredits_name {
+    width: 100%;
     font: var(--cpd-font-body-lg-semibold);
+    color: var(--cpd-color-text-primary);
+}
+
+.mx_GuaPhotoCredits_mark {
+    font: var(--cpd-font-body-md-semibold);
     color: var(--cpd-color-text-primary);
 }
 
@@ -483,8 +588,35 @@ Please see LICENSE files in the repository root for full details.
     display: flex;
     flex-wrap: wrap;
     column-gap: var(--cpd-space-4x);
+
+    /* Two classes, to win over the settings tabs' own link colour, which comes later. */
+    .mx_ExternalLink {
+        color: var(--cpd-color-text-link-external);
+        font-weight: var(--cpd-font-weight-regular);
+        text-decoration: underline;
+    }
 }
 
-.mx_GuaPhotoCredits_changes {
-    font: var(--cpd-font-body-sm-regular);
+.mx_GuaSharePhotoDialog {
+    max-width: 480px;
+    font: var(--cpd-font-body-md-regular);
+    color: var(--cpd-color-text-primary);
+
+    summary {
+        font: var(--cpd-font-body-md-semibold);
+    }
+
+    ul {
+        margin: var(--cpd-space-2x) 0 0;
+        padding-inline-start: var(--cpd-space-6x);
+    }
+
+    li {
+        margin-block-end: var(--cpd-space-2x);
+        color: var(--cpd-color-text-secondary);
+    }
+
+    .mx_GuaThemePanel_actions {
+        margin-block-start: var(--cpd-space-6x);
+    }
 }

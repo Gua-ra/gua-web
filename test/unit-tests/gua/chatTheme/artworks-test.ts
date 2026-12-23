@@ -13,16 +13,19 @@ import manifest from "../../../../res/img/gua/wallpapers/manifest.json";
 import licensedThumbnails from "../../../../res/img/gua/wallpapers/licensed-thumbnails.json";
 import {
     type Artwork,
+    ARTWORK_ALIASES,
     ARTWORKS,
     artworksIn,
     darkDim,
+    findArtwork,
     getArtwork,
     isArtworkAvailable,
     isLive,
     PHOTO_LICENCE_URLS,
+    type PhotoCredit,
     type PhotoLicence,
-    photoCredits,
 } from "../../../../src/gua/chatTheme/model/artworks";
+import { plateUrl } from "../../../../src/gua/chatTheme/model/artworkAssets";
 import { decodeChatTheme, encodeChatTheme } from "../../../../src/gua/chatTheme/model/codec";
 import { photoCredit } from "../../../../src/gua/chatTheme/model/types";
 import { BUBBLE_IDS } from "../../../../src/gua/chatTheme/model/bubbles";
@@ -41,8 +44,15 @@ const SHADERS = path.join(ROOT, "src/gua/chatTheme/live/shaders");
 const sha256 = (file: string): string => createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 
 const SMILING = "photo-maned-wolf-smiling";
-/** Their files live in the private store, never in the source tree. */
+const LENCOIS = "photo-lencois-lagoon";
+/** Restricted files live in the private store, never in the source tree. */
 const committed = manifest.artworks.filter((a) => !("restricted" in a));
+const photoIds = manifest.artworks.filter((a) => a.section === "photos").map((a) => a.id);
+
+function plateFiles(artwork: { files: Record<string, string | undefined> }): string[] {
+    const { plate_light: light, plate_dark: dark } = artwork.files;
+    return [light, dark].filter((file) => file !== undefined);
+}
 
 function lookup(key: string, strings: object = en): unknown {
     return key.split("|").reduce<unknown>((node, part) => (node as Record<string, unknown>)?.[part], strings);
@@ -75,21 +85,38 @@ describe("artworks", () => {
         );
     });
 
+    it("show each retired id as the listed artwork that the manifest names", () => {
+        expect(Object.fromEntries(ARTWORK_ALIASES)).toEqual(manifest.aliases);
+        const listed = manifest.artworks.map((a) => a.id);
+        for (const [retired, current] of ARTWORK_ALIASES) {
+            expect([retired, listed.includes(retired), listed.includes(current)]).toEqual([retired, false, true]);
+            expect(findArtwork(retired)).toBe(getArtwork(current));
+        }
+    });
+
     it("credit exactly the photos, as the manifest does", () => {
+        const entry = (credit?: PhotoCredit): object | undefined =>
+            credit && {
+                author: credit.author,
+                text: credit.text,
+                licence: credit.licence,
+                licence_url: PHOTO_LICENCE_URLS[credit.licence],
+                source_url: credit.sourceUrl ?? null,
+                modified: "cropped and resized",
+            };
         expect(
-            ARTWORKS.map(({ credit }: Artwork) =>
-                credit
-                    ? {
-                          author: credit.author,
-                          text: credit.text,
-                          licence: credit.licence,
-                          licence_url: PHOTO_LICENCE_URLS[credit.licence],
-                          source_url: credit.sourceUrl ?? null,
-                          modified: "cropped and resized",
-                      }
-                    : undefined,
-            ),
-        ).toEqual(manifest.artworks.map((a) => ("credit" in a ? a.credit : undefined)));
+            ARTWORKS.map((a: Artwork) => ({
+                id: a.id,
+                credit: entry(a.credit),
+                credit_dark: entry(a.creditDark),
+            })),
+        ).toEqual(
+            manifest.artworks.map((a) => ({
+                id: a.id,
+                credit: "credit" in a ? a.credit : undefined,
+                credit_dark: "credit_dark" in a ? a.credit_dark : undefined,
+            })),
+        );
         expect(PHOTO_LICENCE_URLS).toEqual({
             "CC0 1.0": "https://creativecommons.org/publicdomain/zero/1.0/",
             "CC BY 4.0": "https://creativecommons.org/licenses/by/4.0/",
@@ -98,7 +125,18 @@ describe("artworks", () => {
         });
     });
 
-    it("keep the photos in their own section, each with one still for both appearances", () => {
+    it("credit the photo that the appearance shows", () => {
+        const source = (dark: boolean): string | undefined =>
+            photoCredit({ kind: "art", art: LENCOIS }, dark)?.sourceUrl;
+        expect(source(false)).toContain("Lagoon_in_curved_sanddunes");
+        expect(source(true)).toContain("Sand_dunes_before_sunset");
+        for (const dark of [false, true]) {
+            expect(photoCredit({ kind: "art", art: "photo-ipe" }, dark)).toBe(getArtwork("photo-ipe").credit);
+            expect(photoCredit({ kind: "art", art: "guara" }, dark)).toBeUndefined();
+        }
+    });
+
+    it("keep the photos in their own section, with one still or one for each appearance", () => {
         for (const artwork of manifest.artworks) {
             const isPhoto = artwork.section === "photos";
             expect([artwork.id, "credit" in artwork, artwork.id.startsWith("photo-")]).toEqual([
@@ -106,14 +144,14 @@ describe("artworks", () => {
                 isPhoto,
                 isPhoto,
             ]);
-            const still = isPhoto ? `${artwork.id}.webp` : undefined;
-            expect(artwork.files.light).toBe(still ?? `${artwork.id}-light.webp`);
-            expect(artwork.files.dark).toBe(still ?? `${artwork.id}-dark.webp`);
+            const { light, dark } = artwork.files;
+            const still = isPhoto && light === dark ? `${artwork.id}.webp` : undefined;
+            expect(light).toBe(still ?? `${artwork.id}-light.webp`);
+            expect(dark).toBe(still ?? `${artwork.id}-dark.webp`);
         }
-        expect(photoCredits().map((p) => p.id)).toEqual(
-            ARTWORKS.filter((a) => a.section === "photos" && a.id !== SMILING).map((a) => a.id),
-        );
-        expect(photoCredits()).toHaveLength(19);
+        const ownDarkCredit = manifest.artworks.filter((a) => "credit_dark" in a);
+        expect(ownDarkCredit.filter((a) => a.files.light === a.files.dark)).toEqual([]);
+        expect(artworksIn("photos").map((a) => a.id)).toEqual(photoIds.filter((id) => id !== SMILING));
     });
 
     it("restrict only Smiling Maned Wolf, whose files stay out of the source tree but for their sha256", () => {
@@ -133,7 +171,7 @@ describe("artworks", () => {
         expect(isArtworkAvailable(smiling)).toBe(false);
         expect(isArtworkAvailable(getArtwork("photo-maned-wolf-standing"))).toBe(true);
         expect(artworksIn("photos").map((a) => a.id)).not.toContain(SMILING);
-        expect(photoCredit({ kind: "art", art: SMILING })).toBeUndefined();
+        expect(photoCredit({ kind: "art", art: SMILING }, false)).toBeUndefined();
         const content = {
             art: SMILING,
             bubble: "blue",
@@ -156,9 +194,8 @@ describe("artworks", () => {
             const assets = await import("../../../../src/gua/chatTheme/model/artworkAssets");
             const types = await import("../../../../src/gua/chatTheme/model/types");
             expect(staged.isArtworkAvailable(staged.getArtwork(SMILING))).toBe(true);
-            expect(staged.artworksIn("photos").map((a) => a.id)).toContain(SMILING);
-            expect(staged.photoCredits()).toHaveLength(20);
-            expect(types.photoCredit({ kind: "art", art: SMILING })).toEqual(getArtwork(SMILING).credit);
+            expect(staged.artworksIn("photos").map((a) => a.id)).toEqual(photoIds);
+            expect(types.photoCredit({ kind: "art", art: SMILING }, true)).toEqual(getArtwork(SMILING).credit);
             expect([assets.stillUrl(SMILING, true), assets.thumbnailUrl(SMILING, false)]).toEqual([
                 "smiling.webp",
                 "smiling.webp",
@@ -172,10 +209,12 @@ describe("artworks", () => {
         }
     });
 
-    it("ship every still in the manifest unchanged, and nothing else", () => {
+    it("ship every still and plate in the manifest unchanged, and nothing else", () => {
         const expected = new Set(["manifest.json", manifest.noise.file]);
         for (const artwork of committed) {
-            for (const file of [artwork.files.light, artwork.files.dark]) {
+            const plates = plateFiles(artwork);
+            expect([[], [`${artwork.id}-plate-light.webp`, `${artwork.id}-plate-dark.webp`]]).toContainEqual(plates);
+            for (const file of [artwork.files.light, artwork.files.dark, ...plates]) {
                 expected.add(file);
                 expect([file, sha256(path.join(WALLPAPERS, file))]).toEqual([
                     file,
@@ -195,16 +234,49 @@ describe("artworks", () => {
         expect(fs.readdirSync(path.join(WALLPAPERS, "thumbnails")).sort()).toEqual([...stills].sort());
     });
 
-    it("list every photo in the notices, next to its licence text", () => {
+    it("draw the files the manifest lists in each appearance", () => {
+        const module = fs.readFileSync(path.join(ROOT, "src/gua/chatTheme/model/artworkAssets.ts"), "utf8");
+        const files = new Map(
+            [...module.matchAll(/^import (\w+) from ".*\/wallpapers\/(.+)";$/gm)].map(([, name, file]) => [name, file]),
+        );
+        const drawn = [...module.matchAll(/^ {4}"(.+)": \{ light: (\w+), dark: (\w+) \},$/gm)].map(
+            ([, id, light, dark]) => [id, files.get(light), files.get(dark)],
+        );
+        expect(drawn).toEqual([
+            ...committed.map((a) => [a.id, a.files.light, a.files.dark]),
+            ...committed.map((a) => [a.id, `thumbnails/${a.files.light}`, `thumbnails/${a.files.dark}`]),
+            ...committed.filter((a) => plateFiles(a).length).map((a) => [a.id, ...plateFiles(a)]),
+        ]);
+        for (const artwork of ARTWORKS) {
+            const hasPlate = manifest.artworks.some((a) => a.id === artwork.id && plateFiles(a).length > 0);
+            for (const dark of [false, true]) {
+                expect([artwork.id, plateUrl(artwork.id, dark) !== undefined]).toEqual([artwork.id, hasPlate]);
+            }
+        }
+    });
+
+    it("list every photo file in the notices, next to its licence text, and no other", () => {
         const notices = fs.readFileSync(path.join(WALLPAPERS, "THIRD_PARTY_NOTICES.md"), "utf8");
         const terms = (licence: PhotoLicence): string =>
             licence === "All rights reserved"
                 ? "licenses/LicenseRef-Gabriel-Bonfa-Photo.txt"
                 : PHOTO_LICENCE_URLS[licence];
-        for (const { id, credit } of ARTWORKS.flatMap(({ id, credit }: Artwork) => (credit ? [{ id, credit }] : []))) {
-            const row = notices.split("\n").find((line) => line.startsWith(`| \`${id}.webp\``));
-            expect([id, row]).toEqual([id, expect.stringContaining(`| ${credit.author} `)]);
+        const rows = new Map(
+            [...notices.matchAll(/^\| `(photo-.+?\.webp)` .*$/gm)].map(([row, file]): [string, string] => [file, row]),
+        );
+        const credits = new Map<string, PhotoCredit>();
+        for (const { id, files } of manifest.artworks) {
+            const { credit, creditDark } = findArtwork(id)!;
+            if (!credit) continue;
+            credits.set(files.dark, creditDark ?? credit);
+            credits.set(files.light, credit);
+        }
+        expect([...rows.keys()].sort()).toEqual([...credits.keys()].sort());
+        for (const [file, credit] of credits) {
+            const row = rows.get(file);
+            expect(row).toContain(`| ${credit.author} `);
             expect(row).toContain(`[${credit.licence}](${terms(credit.licence)})`);
+            expect(row).toContain(credit.sourceUrl ?? "");
         }
         expect(fs.readdirSync(path.join(WALLPAPERS, "licenses")).sort()).toEqual([
             "CC-BY-4.0.txt",
@@ -245,11 +317,25 @@ describe("artworks", () => {
         ).toEqual(live.map((id) => `${id}.frag`).sort());
     });
 
+    it("read a plate in exactly the shaders of the artworks that list one", () => {
+        const reading = ARTWORKS.filter(isLive)
+            .map((a) => a.id)
+            .filter((id) => fs.readFileSync(path.join(SHADERS, `${id}.frag`), "utf8").includes("sampler2D u_plate"));
+        expect(reading).toEqual(manifest.artworks.filter((a) => plateFiles(a).length > 0).map((a) => a.id));
+    });
+
     it("name every artwork, preset and bubble", () => {
         for (const artwork of ARTWORKS) expect(lookup(ARTWORK_NAMES[artwork.id])).toEqual(expect.any(String));
         for (const preset of PRESET_IDS) expect(lookup(PRESET_NAMES[preset])).toEqual(expect.any(String));
         for (const bubble of BUBBLE_IDS) expect(lookup(BUBBLE_NAMES[bubble])).toEqual(expect.any(String));
         expect(lookup(ARTWORK_NAMES.guara)).toBe("Guará");
-        expect(lookup(ARTWORK_NAMES["photo-yukon-sled-2"])).toBe("Sled Dogs");
+    });
+
+    it("have no names but the artworks', in each of Gua's languages", () => {
+        const keys = ARTWORKS.map((a) => ARTWORK_NAMES[a.id].split("|").at(-1));
+        for (const strings of [en, ptBR, es, fr]) {
+            expect(Object.keys(lookup("gua|chat_theme|art", strings) as object).sort()).toEqual([...keys].sort());
+            expect(lookup(ARTWORK_NAMES[LENCOIS], strings)).toBe("Lençóis Maranhenses");
+        }
     });
 });

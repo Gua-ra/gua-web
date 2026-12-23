@@ -14,6 +14,7 @@ import { _t } from "../../../languageHandler";
 import SettingsStore from "../../../settings/SettingsStore";
 import { SettingLevel } from "../../../settings/SettingLevel";
 import { Layout } from "../../../settings/enums/Layout";
+import { LiveThumbnails } from "../live/LiveThumbnails";
 import { bubbleColour } from "../model/bubbles";
 import { THEME_GALLERY } from "../model/gallery";
 import { bubbleName, SECTION_NAMES, wallpaperName } from "../model/names";
@@ -21,6 +22,7 @@ import {
     baseTheme,
     canSave,
     firstTileTheme,
+    isDefaultPhotoUploaded,
     isFirstTileSelected,
     isTileSelected,
     shownTheme,
@@ -34,10 +36,11 @@ import { type Appearance, useAppearance } from "../state/useAppearance";
 import { ChatBubblePicker } from "./ChatBubblePicker";
 import { SectionHeading, usePhotoCredits } from "./ChatPhotoCredits";
 import { ChatPhotoEditor } from "./ChatPhotoEditor";
-import { ChatThemeActions } from "./ChatThemeSubView";
+import { ChatThemeActions, ThemeError } from "./ChatThemeSubView";
 import { ChatThemePreview } from "./ChatThemePreview";
 import { ChatThemeTile, TileGroup, tileLabel } from "./ChatThemeTile";
 import { ChatWallpaperPicker } from "./ChatWallpaperPicker";
+import { ChoosePhotoRow } from "./ChoosePhotoRow";
 import { type PreparedPhoto } from "./photo/preparePhoto";
 import { useThemeSave } from "./useThemeSave";
 import { type ThemeScreen, useThemeScreen } from "./useThemeScreen";
@@ -64,9 +67,13 @@ interface Preview {
     label: string;
 }
 
-type View = { kind: "panel" } | { kind: "bubble" } | { kind: "wallpaper" } | { kind: "photo"; photo: PreparedPhoto };
+type View =
+    | { kind: "panel" }
+    | { kind: "bubble" }
+    | { kind: "wallpaper" }
+    | { kind: "photo"; photo: PreparedPhoto; from: "panel" | "wallpaper" };
 
-type FocusTarget = "bubble" | "wallpaper";
+type FocusTarget = "bubble" | "wallpaper" | "photo";
 
 const ROUND_BUTTON_SIZE = 64;
 
@@ -90,7 +97,7 @@ function RoundButton({
             ref={buttonRef}
             type="button"
             className="mx_Dialog_nonDialogButton mx_GuaThemePanel_roundButton"
-            aria-label={`${title}: ${value}`}
+            aria-label={_t("gua|chat_theme|button_label", { title, value })}
             disabled={disabled}
             onClick={onClick}
         >
@@ -101,9 +108,6 @@ function RoundButton({
         </button>
     );
 }
-
-const isUploadedPhoto = ({ wallpaper }: ChatTheme): boolean =>
-    wallpaper.kind === "photo" && wallpaper.photo.url.startsWith("mxc://");
 
 function BubbleSwatch({ theme, appearance }: { theme: ChatTheme; appearance: Appearance }): JSX.Element {
     const colour = bubbleColour(shownBubble(theme, appearance.dark), appearance.dark);
@@ -138,7 +142,7 @@ export function ChatThemePanel({ mode, room }: Props): JSX.Element {
                     screen={screen}
                     onBack={() => back("wallpaper")}
                     onSaved={() => saved("wallpaper")}
-                    onPhoto={(photo) => setView({ kind: "photo", photo })}
+                    onPhoto={(photo) => setView({ kind: "photo", photo, from: "wallpaper" })}
                 />
             );
         case "photo":
@@ -146,7 +150,7 @@ export function ChatThemePanel({ mode, room }: Props): JSX.Element {
                 <ChatPhotoEditor
                     screen={screen}
                     photo={view.photo}
-                    onBack={() => setView({ kind: "wallpaper" })}
+                    onBack={() => (view.from === "panel" ? back("photo") : setView({ kind: "wallpaper" }))}
                     onSaved={() => saved("wallpaper")}
                 />
             );
@@ -159,9 +163,9 @@ export function ChatThemePanel({ mode, room }: Props): JSX.Element {
                     focusTarget={focusTarget}
                     onFocused={() => setFocusTarget(null)}
                     onAnnounce={setAnnouncement}
-                    onOpen={(kind) => {
+                    onOpen={(next) => {
                         setAnnouncement("");
-                        setView({ kind });
+                        setView(next);
                     }}
                 />
             );
@@ -183,7 +187,7 @@ function ThemeGallery({
     focusTarget: FocusTarget | null;
     onFocused: () => void;
     onAnnounce: (announcement: string) => void;
-    onOpen: (kind: "bubble" | "wallpaper") => void;
+    onOpen: (view: View) => void;
 }): JSX.Element {
     const { state, save } = screen;
     const appearance = useAppearance();
@@ -194,16 +198,19 @@ function ThemeGallery({
     const rootRef = useRef<HTMLDivElement>(null);
     const bubbleRef = useRef<HTMLButtonElement>(null);
     const wallpaperRef = useRef<HTMLButtonElement>(null);
+    const photoRef = useRef<HTMLButtonElement>(null);
     const group = useId();
     const headingIds = useId();
 
     const base = baseTheme(state);
     const disabled = !state.canChange || saving;
     const setLabel = mode === "chat" ? _t("gua|chat_theme|set_theme") : _t("gua|chat_theme|set_default");
+    const isPhotoOnServer = isDefaultPhotoUploaded(state);
 
     useEffect(() => {
         if (!focusTarget) return;
-        (focusTarget === "bubble" ? bubbleRef : wallpaperRef).current?.focus();
+        const target = { bubble: bubbleRef, wallpaper: wallpaperRef, photo: photoRef }[focusTarget];
+        target.current?.focus();
         onFocused();
     }, [focusTarget, onFocused]);
 
@@ -299,31 +306,45 @@ function ThemeGallery({
                         onSet={() => onSave(preview.theme)}
                     />
                 ) : (
-                    <div className="mx_GuaThemePanel_buttons">
-                        <RoundButton
-                            buttonRef={bubbleRef}
-                            title={_t("gua|chat_theme|chat_bubble")}
-                            value={bubbleName(base, appearance.dark)}
-                            disabled={disabled}
-                            onClick={() => onOpen("bubble")}
-                        >
-                            <BubbleSwatch theme={base} appearance={appearance} />
-                        </RoundButton>
-                        <RoundButton
-                            buttonRef={wallpaperRef}
-                            title={_t("gua|chat_theme|wallpaper")}
-                            value={wallpaperName(base.wallpaper)}
-                            disabled={disabled}
-                            onClick={() => onOpen("wallpaper")}
-                        >
-                            <WallpaperThumbnail
-                                wallpaper={shownWallpaper(state)}
-                                appearance={appearance}
-                                width={ROUND_BUTTON_SIZE}
-                                height={ROUND_BUTTON_SIZE}
+                    <>
+                        <div className="mx_GuaThemePanel_card">
+                            <div className="mx_GuaThemePanel_buttons">
+                                <RoundButton
+                                    buttonRef={bubbleRef}
+                                    title={_t("gua|chat_theme|chat_bubble")}
+                                    value={bubbleName(base, appearance.dark)}
+                                    disabled={disabled}
+                                    onClick={() => onOpen({ kind: "bubble" })}
+                                >
+                                    <BubbleSwatch theme={base} appearance={appearance} />
+                                </RoundButton>
+                                <RoundButton
+                                    buttonRef={wallpaperRef}
+                                    title={_t("gua|chat_theme|wallpaper")}
+                                    value={wallpaperName(base.wallpaper)}
+                                    disabled={disabled}
+                                    onClick={() => onOpen({ kind: "wallpaper" })}
+                                >
+                                    <WallpaperThumbnail
+                                        wallpaper={shownWallpaper(state)}
+                                        appearance={appearance}
+                                        width={ROUND_BUTTON_SIZE}
+                                        height={ROUND_BUTTON_SIZE}
+                                    />
+                                </RoundButton>
+                            </div>
+                            <ChoosePhotoRow
+                                buttonRef={photoRef}
+                                mode={mode}
+                                disabled={disabled}
+                                hideCaption={isPhotoOnServer}
+                                dropsPhoto={credits.shown}
+                                onPhoto={(photo) => onOpen({ kind: "photo", photo, from: "panel" })}
+                                onError={setError}
                             />
-                        </RoundButton>
-                    </div>
+                        </div>
+                        <ThemeError error={error} />
+                    </>
                 )}
 
                 <div className="mx_GuaThemePanel_status" role="status">
@@ -332,39 +353,39 @@ function ThemeGallery({
 
                 <div className="mx_GuaThemePanel_note">
                     <p>{mode === "chat" ? _t("gua|chat_theme|chat_note") : _t("gua|chat_theme|default_note")}</p>
-                    {mode === "default" && isUploadedPhoto(state.current) && (
-                        <p>{_t("gua|chat_theme|default_photo_uploaded_note")}</p>
-                    )}
+                    {isPhotoOnServer && <p>{_t("gua|chat_theme|default_photo_uploaded_note")}</p>}
                     {!state.canChange && <p>{_t("gua|chat_theme|no_permission")}</p>}
                 </div>
 
-                {sections.map(({ id, tiles }) => {
-                    const headingId = `${headingIds}-${id}`;
-                    return (
-                        <section key={id} className="mx_GuaThemePanel_section">
-                            <SectionHeading section={id} id={headingId} onPhotoCredits={credits.open}>
-                                {_t(SECTION_NAMES[id])}
-                            </SectionHeading>
-                            <TileGroup labelledBy={headingId}>
-                                {tiles.map((tile, index) => (
-                                    <ChatThemeTile
-                                        key={index}
-                                        group={group}
-                                        wallpaper={tile.theme.wallpaper}
-                                        bubbles={tile.theme}
-                                        name={tile.name}
-                                        selected={tile.selected}
-                                        checked={tile.checked}
-                                        current={tile.current}
-                                        disabled={disabled}
-                                        appearance={appearance}
-                                        onSelect={tile.onSelect}
-                                    />
-                                ))}
-                            </TileGroup>
-                        </section>
-                    );
-                })}
+                <LiveThumbnails>
+                    {sections.map(({ id, tiles }) => {
+                        const headingId = `${headingIds}-${id}`;
+                        return (
+                            <section key={id} className="mx_GuaThemePanel_section">
+                                <SectionHeading section={id} id={headingId} onPhotoCredits={credits.open}>
+                                    {_t(SECTION_NAMES[id])}
+                                </SectionHeading>
+                                <TileGroup labelledBy={headingId}>
+                                    {tiles.map((tile, index) => (
+                                        <ChatThemeTile
+                                            key={index}
+                                            group={group}
+                                            wallpaper={tile.theme.wallpaper}
+                                            bubbles={tile.theme}
+                                            name={tile.name}
+                                            selected={tile.selected}
+                                            checked={tile.checked}
+                                            current={tile.current}
+                                            disabled={disabled}
+                                            appearance={appearance}
+                                            onSelect={tile.onSelect}
+                                        />
+                                    ))}
+                                </TileGroup>
+                            </section>
+                        );
+                    })}
+                </LiveThumbnails>
             </div>
             {credits.view}
         </>

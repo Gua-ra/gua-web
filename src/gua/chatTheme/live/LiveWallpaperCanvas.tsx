@@ -9,18 +9,17 @@ import React, { type JSX, useEffect, useLayoutEffect, useRef, useState } from "r
 import { logger } from "matrix-js-sdk/src/logger";
 
 import { type Artwork } from "../model/artworks";
-import { liveFrame, liveRenderScale, pulseOrigin } from "../model/layout";
-import { hasShaderFailed, LiveWallpaperRenderer, openContext, releaseContext } from "./renderer";
+import { plateUrl } from "../model/artworkAssets";
+import { liveFrame, liveRenderScale } from "../model/layout";
+import { buildInTurn } from "./buildQueue";
+import { runFrameLoop } from "./frameLoop";
+import { loadPlate, plateSize } from "./plate";
+import { hasArtworkFailed, LiveWallpaperRenderer, openContext, releaseContext } from "./renderer";
 import { LIVE_SHADERS } from "./liveShaders";
-import {
-    FrameWatchdog,
-    LIVE_WALLPAPER_SLEEP_MS,
-    LiveWallpaperClock,
-    type SendPulse,
-    type WallpaperMotion,
-    wallpaperMotion,
-} from "./timing";
-import { reportSlowFrames, useMotionConditions } from "./useMotionConditions";
+import { SlowFrameCheck, wallpaperSlowFrames } from "./slowFrames";
+import { stopThumbnails } from "./ThumbnailAnimator";
+import { LiveWallpaperClock, type WallpaperMotion, wallpaperMotion } from "./timing";
+import { useMotionConditions } from "./useMotionConditions";
 
 interface Props {
     /** Mount one canvas per artwork. */
@@ -31,7 +30,6 @@ interface Props {
     inDialog: boolean;
     /** Holds the current frame, for an outgoing wallpaper while the next one fades in. */
     frozen?: boolean;
-    pulse?: SendPulse;
     onMotion?: (motion: WallpaperMotion) => void;
 }
 
@@ -51,6 +49,54 @@ function useShaderSource(artwork: Artwork): string | null {
     return frag;
 }
 
+/** A window being resized changes the size many times a second. */
+const PLATE_RESIZE_DELAY_MS = 250;
+
+interface LoadedPlate {
+    renderer: LiveWallpaperRenderer;
+    url: string;
+    width: number;
+    height: number;
+}
+
+/**
+ * Whether the renderer has the picture that the artwork moves in this appearance, so always true for an artwork without
+ * one. After a resize the old picture stays until the new one is ready.
+ */
+function usePlate(
+    artwork: Artwork,
+    dark: boolean,
+    frame: [number, number],
+    renderer: LiveWallpaperRenderer | undefined,
+    setUnavailable: (unavailable: boolean) => void,
+): boolean {
+    const url = plateUrl(artwork.id, dark);
+    const [width, height] = plateSize(frame);
+    const [loaded, setLoaded] = useState<LoadedPlate | null>(null);
+    const isReady = !!renderer && loaded?.renderer === renderer && loaded.url === url;
+    const isRightSize = loaded?.width === width && loaded.height === height;
+
+    useEffect(() => {
+        if (!renderer || !url || (isReady && isRightSize)) return;
+        const abort = new AbortController();
+        const timer = window.setTimeout(
+            async () => {
+                const isLoaded = await loadPlate(renderer, artwork.id, url, [width, height], abort.signal);
+                if (abort.signal.aborted) return;
+                if (isLoaded) setLoaded({ renderer, url, width, height });
+                else if (!isReady || hasArtworkFailed(artwork.id)) setUnavailable(true);
+            },
+            isReady ? PLATE_RESIZE_DELAY_MS : 0,
+        );
+        return () => {
+            window.clearTimeout(timer);
+            abort.abort();
+        };
+    }, [artwork.id, url, width, height, renderer, isReady, isRightSize, setUnavailable]);
+
+    return !url || isReady;
+}
+
 interface Surface {
     canvas: HTMLCanvasElement;
     renderer: LiveWallpaperRenderer;
@@ -61,19 +107,13 @@ interface Surface {
  * keeps the still until the artwork or room changes.
  */
 export function LiveWallpaperCanvas(props: Props): JSX.Element {
-    const { artwork, dark, width, height, inDialog, frozen, pulse, onMotion } = props;
+    const { artwork, dark, width, height, inDialog, frozen, onMotion } = props;
     const wrapperRef = useRef<HTMLDivElement>(null);
     const frag = useShaderSource(artwork);
     const [surface, setSurface] = useState<Surface | null>(null);
     const [unavailable, setUnavailable] = useState(false);
     const [hasDrawn, setHasDrawn] = useState(false);
     const view = useMotionConditions(wrapperRef, inDialog);
-
-    const motion = wallpaperMotion({
-        ...view,
-        rendererUnavailable: !surface || unavailable || hasShaderFailed(artwork.id),
-        covered: view.covered || !!frozen,
-    });
 
     const live = liveFrame(
         width,
@@ -82,8 +122,18 @@ export function LiveWallpaperCanvas(props: Props): JSX.Element {
         artwork.anchor.y,
         liveRenderScale(window.devicePixelRatio || 1, width, height),
     );
+    // Not downloaded while only the still may show.
+    const plateRenderer = view.reducedMotion || view.slowFrames ? undefined : surface?.renderer;
+    const hasPlate = usePlate(artwork, dark, live.resolution, plateRenderer, setUnavailable);
+
+    const motion = wallpaperMotion({
+        ...view,
+        rendererUnavailable: !surface || !hasPlate || unavailable || hasArtworkFailed(artwork.id),
+        covered: view.covered || !!frozen,
+    });
+
     const clockRef = useRef<LiveWallpaperClock | null>(null);
-    const drawRef = useRef<(nowMs: number, animating: boolean) => void>(() => {});
+    const drawRef = useRef<() => void>(() => {});
 
     useEffect(() => {
         const wrapper = wrapperRef.current;
@@ -102,7 +152,7 @@ export function LiveWallpaperCanvas(props: Props): JSX.Element {
         let renderer: LiveWallpaperRenderer | null = null;
         const onLost = (): void => setUnavailable(true);
         canvas.addEventListener("webglcontextlost", onLost);
-        LiveWallpaperRenderer.create(gl, artwork.id, frag).then((created) => {
+        buildInTurn(() => LiveWallpaperRenderer.create(gl, artwork.id, frag)).then((created) => {
             if (cancelled) {
                 created?.dispose();
                 return;
@@ -122,17 +172,21 @@ export function LiveWallpaperCanvas(props: Props): JSX.Element {
     }, [artwork.id, frag]);
 
     useLayoutEffect(() => {
-        drawRef.current = (nowMs: number, animating: boolean): void => {
+        drawRef.current = (): void => {
             const clock = clockRef.current;
-            if (!surface || !clock) return;
+            const wrapper = wrapperRef.current;
+            // The frame loop can outlive the element by a frame.
+            if (!surface || !clock || !wrapper) return;
             surface.renderer.draw({
                 resolution: live.resolution,
                 offset: live.offset,
                 time: clock.time,
                 dark,
-                pulse: animating && pulse ? pulse.at(nowMs) : 0,
-                origin: pulseOrigin(live, { left: 0, right: width, top: 0, bottom: height }),
+                // The shaders keep the send effect, which stays off: no pulse, and (0, 0) is each shader's default spot.
+                pulse: 0,
+                origin: [0, 0],
             });
+            wrapper.style.opacity = String(clock.restartOpacity);
             setHasDrawn(true);
         };
     });
@@ -148,28 +202,13 @@ export function LiveWallpaperCanvas(props: Props): JSX.Element {
         clockRef.current ??= new LiveWallpaperClock(artwork.stillTime ?? 0);
         const clock = clockRef.current;
         clock.resume();
-        const watchdog = new FrameWatchdog();
-        let timer: number | undefined;
-        let frame = requestAnimationFrame(function tick(now: number): void {
-            if (clock.onFrame(now)) {
-                drawRef.current(now, true);
-                if (watchdog.onFrame(now)) {
-                    reportSlowFrames();
-                    return;
-                }
-                // A timer, so a 120 Hz display does not wake the page for the frames the clock skips.
-                timer = window.setTimeout(
-                    () => (frame = requestAnimationFrame(tick)),
-                    now + LIVE_WALLPAPER_SLEEP_MS - performance.now(),
-                );
-                return;
-            }
-            frame = requestAnimationFrame(tick);
+        let check = new SlowFrameCheck();
+        return runFrameLoop(clock, (now) => {
+            drawRef.current();
+            if (!check.onFrame(now)) return;
+            if (stopThumbnails()) check = new SlowFrameCheck();
+            else wallpaperSlowFrames.report();
         });
-        return () => {
-            window.clearTimeout(timer);
-            cancelAnimationFrame(frame);
-        };
     }, [motion, artwork.stillTime]);
 
     // Resizing clears the canvas, so it is redrawn before the browser paints.
@@ -179,7 +218,7 @@ export function LiveWallpaperCanvas(props: Props): JSX.Element {
         const { canvas } = surface;
         if (canvas.width !== canvasWidth) canvas.width = canvasWidth;
         if (canvas.height !== canvasHeight) canvas.height = canvasHeight;
-        if (motion !== "still") drawRef.current(performance.now(), false);
+        if (motion !== "still") drawRef.current();
     }, [surface, canvasWidth, canvasHeight, dark, motion]);
 
     useLayoutEffect(() => {

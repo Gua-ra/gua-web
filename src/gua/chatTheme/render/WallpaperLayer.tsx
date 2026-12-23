@@ -13,8 +13,9 @@ import { stillUrl, thumbnailUrl } from "../model/artworkAssets";
 import { presetBackground } from "../model/presetFill";
 import { isGradient, presetFill } from "../model/presets";
 import { availableWallpaper, type Wallpaper } from "../model/types";
+import { LiveThumbnail } from "../live/LiveThumbnails";
 import { LiveWallpaperCanvas } from "../live/LiveWallpaperCanvas";
-import { type SendPulse, type WallpaperMotion } from "../live/timing";
+import { type WallpaperMotion } from "../live/timing";
 import { type Appearance } from "../state/useAppearance";
 import { type Size, useCrossfade, useDevicePixelRatio, useElementSize } from "./hooks";
 import { PhotoLayer, scrimOpacity } from "./PhotoLayer";
@@ -25,7 +26,6 @@ const GRAIN_TILE = 128;
 
 export interface LiveOptions {
     inDialog: boolean;
-    pulse?: SendPulse;
     onMotion?: (motion: WallpaperMotion) => void;
 }
 
@@ -112,6 +112,9 @@ function WallpaperFill(props: FillProps): JSX.Element {
                             height={size.height}
                             {...live}
                         />
+                    )}
+                    {thumbnail && isLive(artwork) && (
+                        <LiveThumbnail artwork={artwork} dark={dark} width={size.width} height={size.height} />
                     )}
                     {!thumbnail && <Grain />}
                     <Scrim appearance={appearance} dim={darkDim(artwork)} />

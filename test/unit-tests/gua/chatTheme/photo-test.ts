@@ -147,6 +147,20 @@ describe("photo wallpapers", () => {
         expect(client.uploadContent).toHaveBeenCalledWith(photo.blob, { type: "image/jpeg", includeFilename: false });
     });
 
+    it("uploads another photo, or the same file chosen again, on its own", async () => {
+        const client: MatrixClient = stubClient();
+        jest.spyOn(client, "uploadContent")
+            .mockResolvedValueOnce({ content_uri: "mxc://gua.global/first" })
+            .mockResolvedValueOnce({ content_uri: "mxc://gua.global/second" });
+        const placement = { dim: 35, alignX: 500, alignY: 500 };
+        const file = new Blob(["x"]);
+        const first = await preparePhoto(file, undefined);
+        const second = await preparePhoto(file, undefined);
+        expect((await uploadPhoto(client, first, placement)).url).toBe("mxc://gua.global/first");
+        expect((await uploadPhoto(client, second, placement)).url).toBe("mxc://gua.global/second");
+        expect((await uploadPhoto(client, first, placement)).url).toBe("mxc://gua.global/first");
+    });
+
     it("decodes a large photo at 2048 px on its long edge", async () => {
         imageSize = { width: 2048, height: 4096 };
         await decodePhoto(new Blob(["x"]), 2048, 4096);

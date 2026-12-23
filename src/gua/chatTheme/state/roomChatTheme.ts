@@ -101,11 +101,11 @@ export function useRoomChatTheme(room: Room | undefined): ChatTheme {
     return useMemo(() => decodeChatTheme(content), [content]);
 }
 
+export function canChangeChatTheme(state: RoomState, client: MatrixClient): boolean {
+    return state.maySendStateEvent(CHAT_BACKGROUND_EVENT_TYPE, client.getSafeUserId());
+}
+
 export function useCanChangeChatTheme(room: Room | undefined, client: MatrixClient): boolean {
-    const userId = client.getSafeUserId();
-    const mayChange = useCallback(
-        (state: RoomState) => state.maySendStateEvent(CHAT_BACKGROUND_EVENT_TYPE, userId),
-        [userId],
-    );
+    const mayChange = useCallback((state: RoomState) => canChangeChatTheme(state, client), [client]);
     return useRoomState(room, mayChange) ?? false;
 }

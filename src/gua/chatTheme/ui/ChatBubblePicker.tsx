@@ -46,7 +46,12 @@ export function ChatBubblePicker({ screen: { state, save }, onBack, onSaved }: P
 
     return (
         <>
-            <ChatThemeSubView title={_t("gua|chat_theme|chat_bubble")} onBack={onBack} hidden={credits.shown}>
+            <ChatThemeSubView
+                title={_t("gua|chat_theme|chat_bubble")}
+                onBack={onBack}
+                saving={saving}
+                hidden={credits.shown}
+            >
                 <ChatThemePreview
                     theme={shownTheme(state, choice)}
                     appearance={appearance}

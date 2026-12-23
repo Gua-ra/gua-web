@@ -60,6 +60,11 @@ Please see LICENSE files in the repository root for full details.
     user-select: none;
 }
 
+/* A tile's border changes the size of its canvas's box, so it is cropped like the still under it. */
+.mx_GuaWallpaper_liveThumbnail {
+    object-fit: cover;
+}
+
 .mx_GuaWallpaper_live {
     display: block;
 }
@@ -119,9 +124,15 @@ Please see LICENSE files in the repository root for full details.
     --cpd-color-text-secondary: var(--cpd-color-gray-1100);
     --MessageTimestamp-color: var(--cpd-color-gray-1100);
     --cpd-color-text-link-external: var(--cpd-color-blue-1000);
+    --cpd-color-text-critical-primary: var(--cpd-color-red-1100);
 
     .mx_MediaBody {
         background: var(--gua-bubble);
+    }
+
+    /* The preview sets the grey itself rather than through text-secondary. */
+    .mx_LinkPreviewWidget {
+        color: var(--cpd-color-text-secondary);
     }
 }
 
@@ -138,6 +149,42 @@ Please see LICENSE files in the repository root for full details.
         .mx_RoomView_body[data-gua-wallpaper]
         .mx_EventTile[data-layout="group"][data-self="true"]:not(.mx_EventTile_info) {
         --cpd-color-text-link-external: var(--cpd-color-blue-1100);
+    }
+
+    /* A dark incoming card is lighter than the page, so its secondary text, timestamps and links also take a higher
+       step of their ramp to keep 4.5:1, on the hover and mention bands too. */
+    .mx_RoomView_body[data-gua-wallpaper]
+        .mx_EventTile[data-layout="bubble"][data-self="false"]:not(
+            .mx_EventTile_info,
+            .mx_EventTile_noBubble,
+            .mx_EventTile_bubbleContainer,
+            .mx_EventTile_leftAlignedBubble
+        ),
+    .mx_RoomView_body[data-gua-wallpaper]
+        .mx_EventTile[data-layout="group"][data-self="false"]:not(.mx_EventTile_info) {
+        --cpd-color-text-secondary: var(--cpd-color-gray-1100);
+        --MessageTimestamp-color: var(--cpd-color-gray-1100);
+        --cpd-color-text-link-external: var(--cpd-color-blue-1100);
+        --cpd-color-text-critical-primary: var(--cpd-color-red-1100);
+
+        .mx_LinkPreviewWidget {
+            color: var(--cpd-color-text-secondary);
+        }
+    }
+
+    /* Shading the card toward the page keeps it a darker band, which keeps the card's text above 4.5:1. */
+    .mx_RoomView[data-gua-bubble]
+        .mx_RoomView_body[data-gua-wallpaper]
+        .mx_EventTile[data-layout="group"][data-self="true"]:not(.mx_EventTile_info) {
+        &:hover,
+        &:focus-visible:focus-within,
+        &.mx_EventTile_actionBarFocused,
+        &.mx_EventTile_isEditing,
+        &.mx_EventTile_selected {
+            .mx_EventTile_line {
+                background-color: color-mix(in srgb, var(--gua-bubble), var(--cpd-color-bg-canvas-default) 25%);
+            }
+        }
     }
 }
 
@@ -248,6 +295,9 @@ Please see LICENSE files in the repository root for full details.
 
     /* Emotes, polls and locations have no bubble of their own, so they get one of the page colour. */
     .mx_EventTile.mx_EventTile_noBubble[data-layout="bubble"] .mx_EventTile_line {
+        /* The capsule lets the wallpaper through, so stock grey text can drop under 4.5:1 on it. */
+        --cpd-color-text-secondary: var(--cpd-color-gray-1100);
+
         border-radius: var(--cornerRadius);
         background-color: var(--gua-legibility-background);
 
@@ -263,6 +313,10 @@ Please see LICENSE files in the repository root for full details.
     .mx_GenericEventListSummary .mx_GenericEventListSummary_toggle,
     .mx_EventTile[data-layout="bubble"][data-self="false"] > .mx_DisambiguatedProfile,
     .mx_EventTile.mx_EventTile_noBubble[data-layout="bubble"] .mx_MessageTimestamp,
+    .mx_EventTile[data-layout="bubble"]
+        > .mx_EventTile_line.mx_EventTile_sticker.mx_EventTile_mediaLine
+        > a
+        > .mx_MessageTimestamp,
     .mx_ReactionsRow_showAll,
     .mx_ReadReceiptGroup_remainder,
     .mx_RoomView_topMarker,
@@ -278,6 +332,11 @@ Please see LICENSE files in the repository root for full details.
     .mx_EventTile[data-layout="bubble"][data-self="false"] > .mx_DisambiguatedProfile {
         margin-inline-start: -8px;
         margin-block: -3px;
+    }
+
+    /* The capsule reaches 5px above its tile, so the stock gap would leave it against the message above. */
+    .mx_EventTile[data-layout="bubble"][data-self="false"]:has(> .mx_DisambiguatedProfile) {
+        margin-top: 9px;
     }
 
     .mx_EventTile_receiptSent,
@@ -335,6 +394,107 @@ Please see LICENSE files in the repository root for full details.
             box-shadow: var(--gua-incoming-card-shadow);
         }
     }
+
+    /* A sticker has no background in any layout, so in Modern its tile draws no slice and its name and timestamp
+       sit on capsules like other text on the wallpaper. Hover, focus and selection still show, in the page colour.
+       A redacted sticker has no media line and keeps its slice. */
+    .mx_EventTile[data-layout="group"]:has(> .mx_EventTile_line.mx_EventTile_sticker.mx_EventTile_mediaLine) {
+        &::before {
+            content: none;
+        }
+
+        > .mx_DisambiguatedProfile {
+            width: fit-content;
+            padding: 3px 8px;
+            margin-left: calc(var(--EventTile_group_line-spacing-inline-start) - 8px);
+            margin-block: -3px;
+            border-radius: 12px;
+            background-color: var(--gua-legibility-background);
+        }
+
+        /* The name capsule hangs 3px below its line, so a quote under it would almost touch it. */
+        > .mx_DisambiguatedProfile ~ .mx_EventTile_line > .mx_ReplyChain_wrapper {
+            margin-top: 4px;
+        }
+
+        > .mx_EventTile_line > a > .mx_MessageTimestamp {
+            border-radius: 12px;
+            background-color: var(--gua-legibility-background);
+            color: var(--cpd-color-text-primary);
+        }
+
+        &:is(
+                :hover,
+                :focus-visible:focus-within,
+                .mx_EventTile_actionBarFocused,
+                .mx_EventTile_selected,
+                .mx_EventTile_highlight
+            )
+            > .mx_EventTile_line.mx_EventTile_sticker {
+            background-color: var(--gua-legibility-background);
+        }
+    }
+
+    /* The run's card closes above a sticker and opens again below it. A read marker can sit between two tiles. */
+    .mx_EventTile[data-layout="group"]:not(
+            .mx_EventTile_info,
+            :has(> .mx_EventTile_line.mx_EventTile_sticker.mx_EventTile_mediaLine)
+        ):has(
+            + .mx_EventTile[data-layout="group"] > .mx_EventTile_line.mx_EventTile_sticker.mx_EventTile_mediaLine,
+            + .mx_MessagePanel_myReadMarker
+                + .mx_EventTile[data-layout="group"]
+                > .mx_EventTile_line.mx_EventTile_sticker.mx_EventTile_mediaLine
+        ) {
+        padding-bottom: 6px;
+
+        &::before {
+            border-end-start-radius: 12px;
+            border-end-end-radius: 12px;
+        }
+
+        &[data-self="false"]::before {
+            box-shadow: var(--gua-incoming-card-shadow);
+        }
+    }
+
+    .mx_EventTile[data-layout="group"]:has(> .mx_EventTile_line.mx_EventTile_sticker.mx_EventTile_mediaLine)
+        + .mx_EventTile_continuation[data-layout="group"]:not(
+            .mx_EventTile_info,
+            :has(> .mx_EventTile_line.mx_EventTile_sticker.mx_EventTile_mediaLine)
+        ),
+    .mx_EventTile[data-layout="group"]:has(> .mx_EventTile_line.mx_EventTile_sticker.mx_EventTile_mediaLine)
+        + .mx_MessagePanel_myReadMarker
+        + .mx_EventTile_continuation[data-layout="group"]:not(
+            .mx_EventTile_info,
+            :has(> .mx_EventTile_line.mx_EventTile_sticker.mx_EventTile_mediaLine)
+        ) {
+        padding-top: 8px;
+
+        &::before {
+            inset-block-start: 0;
+            border-start-start-radius: 12px;
+            border-start-end-radius: 12px;
+        }
+    }
+
+    /* In both layouts a sticker's reply quote and its load error sit on the wallpaper. */
+    .mx_EventTile > .mx_EventTile_line.mx_EventTile_sticker.mx_EventTile_mediaLine {
+        .mx_ReplyChain {
+            width: fit-content;
+            padding-block: 4px;
+            padding-inline-end: 8px;
+            border-radius: 2px 12px 12px 2px;
+            background-color: var(--gua-legibility-background);
+        }
+
+        /* A failed load renders a span with this class instead of the image. */
+        span.mx_MImageBody {
+            padding: 3px 8px;
+            border-radius: 12px;
+            background-color: var(--gua-legibility-background);
+            color: var(--cpd-color-text-primary);
+        }
+    }
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -346,4 +506,10 @@ Please see LICENSE files in the repository root for full details.
 .cpd-theme-light-hc .mx_RoomView_body[data-gua-wallpaper],
 .cpd-theme-dark-hc .mx_RoomView_body[data-gua-wallpaper] {
     --gua-legibility-background: var(--cpd-color-bg-canvas-default);
+}
+
+/* The stock poll edit marker is a faded grey that misses 4.5:1 on every background. */
+.mx_MPollBody h2 .mx_MPollBody_edited {
+    color: var(--cpd-color-text-secondary);
+    opacity: 1;
 }

@@ -10,10 +10,11 @@ import { Button } from "@vector-im/compound-web";
 
 import { _t } from "../../../languageHandler";
 import ExternalLink from "../../../components/views/elements/ExternalLink";
-import { PHOTO_LICENCE_URLS, type PhotoCredit, photoCredits } from "../model/artworks";
+import { stillUrl } from "../model/artworkAssets";
+import { type Artwork, artworksIn, creditFor, PHOTO_LICENCE_URLS, type PhotoCredit } from "../model/artworks";
 import { ARTWORK_NAMES, photoCreditText, photoCreditWithLicence, photoLicenceName } from "../model/names";
 import { WallpaperThumbnail } from "../render/WallpaperLayer";
-import { useAppearance } from "../state/useAppearance";
+import { type Appearance, useAppearance } from "../state/useAppearance";
 import { ChatThemeSubView } from "./ChatThemeSubView";
 
 /** 9:16, as in the apps' credits. */
@@ -36,7 +37,7 @@ export function PhotoCreditLine({ credit, onClick }: { credit: PhotoCredit; onCl
     );
 }
 
-/** The Photos heading carries a credits button, never disabled for the same reason as the credit line. */
+/** The Photography heading carries a credits button, never disabled for the same reason as the credit line. */
 export function SectionHeading({
     section,
     id,
@@ -60,37 +61,63 @@ export function SectionHeading({
     );
 }
 
-export function ChatPhotoCredits({ onBack }: { onBack: () => void }): JSX.Element {
-    const appearance = useAppearance();
+function PhotoCreditRow({ artwork, appearance }: { artwork: Artwork; appearance: Appearance }): JSX.Element {
+    const name = _t(ARTWORK_NAMES[artwork.id]);
+    const hasDarkFile = stillUrl(artwork.id, true) !== stillUrl(artwork.id, false);
     return (
-        <ChatThemeSubView title={_t("gua|chat_theme|photo_credits")} onBack={onBack}>
-            <ul className="mx_GuaPhotoCredits">
-                {photoCredits().map(({ id, credit }) => (
-                    <li key={id} className="mx_GuaPhotoCredits_photo">
+        <li className="mx_GuaPhotoCredits_photo">
+            {hasDarkFile && <span className="mx_GuaPhotoCredits_name">{name}</span>}
+            {(hasDarkFile ? [false, true] : [appearance.dark]).map((dark) => {
+                const credit = creditFor(artwork, dark);
+                if (!credit) return null;
+                const mark = dark ? _t("gua|chat_theme|photo|dark") : _t("gua|chat_theme|photo|light");
+                const label = hasDarkFile ? `${name}, ${mark}` : name;
+                const licence = photoLicenceName(credit.licence);
+                const source = _t("gua|chat_theme|photo_source");
+                return (
+                    <div key={mark} className="mx_GuaPhotoCredits_file">
                         <span className="mx_GuaPhotoCredits_thumbnail">
                             <WallpaperThumbnail
-                                wallpaper={{ kind: "art", art: id }}
-                                appearance={appearance}
+                                wallpaper={{ kind: "art", art: artwork.id }}
+                                appearance={{ ...appearance, dark }}
                                 width={THUMBNAIL_WIDTH}
                                 height={THUMBNAIL_HEIGHT}
                             />
                         </span>
                         <span className="mx_GuaPhotoCredits_text">
-                            <span className="mx_GuaPhotoCredits_name">{_t(ARTWORK_NAMES[id])}</span>
+                            <span className={hasDarkFile ? "mx_GuaPhotoCredits_mark" : "mx_GuaPhotoCredits_name"}>
+                                {hasDarkFile ? mark : name}
+                            </span>
                             <span>{photoCreditText(credit)}</span>
                             <span className="mx_GuaPhotoCredits_links">
-                                <ExternalLink href={PHOTO_LICENCE_URLS[credit.licence]}>
-                                    {photoLicenceName(credit.licence)}
+                                <ExternalLink
+                                    href={PHOTO_LICENCE_URLS[credit.licence]}
+                                    aria-label={`${label}, ${licence}`}
+                                >
+                                    {licence}
                                 </ExternalLink>
                                 {credit.sourceUrl && (
-                                    <ExternalLink href={credit.sourceUrl}>
-                                        {_t("gua|chat_theme|photo_source")}
+                                    <ExternalLink href={credit.sourceUrl} aria-label={`${label}, ${source}`}>
+                                        {source}
                                     </ExternalLink>
                                 )}
                             </span>
-                            <span className="mx_GuaPhotoCredits_changes">{_t("gua|chat_theme|photo_changes")}</span>
                         </span>
-                    </li>
+                    </div>
+                );
+            })}
+        </li>
+    );
+}
+
+export function ChatPhotoCredits({ onBack }: { onBack: () => void }): JSX.Element {
+    const appearance = useAppearance();
+    return (
+        <ChatThemeSubView title={_t("gua|chat_theme|photo_credits")} onBack={onBack}>
+            <p className="mx_GuaThemePanel_note">{_t("gua|chat_theme|photo_changes")}</p>
+            <ul className="mx_GuaPhotoCredits">
+                {artworksIn("photos").map((artwork) => (
+                    <PhotoCreditRow key={artwork.id} artwork={artwork} appearance={appearance} />
                 ))}
             </ul>
         </ChatThemeSubView>

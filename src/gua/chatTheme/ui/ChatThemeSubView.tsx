@@ -5,24 +5,24 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
-import React, { type JSX, type ReactNode, useEffect, useRef } from "react";
+import React, { type JSX, type MouseEvent, type ReactNode, useEffect, useRef } from "react";
 import { Button, InlineSpinner } from "@vector-im/compound-web";
 import ChevronLeftIcon from "@vector-im/compound-design-tokens/assets/web/icons/chevron-left";
 
 import { _t } from "../../../languageHandler";
 
-/**
- * Replaces the panel rather than opening a dialog: Modal renders only its top dialog, so a dialog would reset the
- * settings dialog. Back takes focus because the button that opened this view is gone.
- */
+/** Replaces the panel in place. Back takes focus because the button that opened this view is gone. */
 export function ChatThemeSubView({
     title,
     onBack,
+    saving,
     hidden,
     children,
 }: {
     title: string;
     onBack: () => void;
+    /** Leaving would not stop the save. */
+    saving?: boolean;
     hidden?: boolean;
     children: ReactNode;
 }): JSX.Element {
@@ -38,6 +38,7 @@ export function ChatThemeSubView({
                     kind="tertiary"
                     size="sm"
                     Icon={ChevronLeftIcon}
+                    disabled={saving}
                     onClick={onBack}
                 >
                     {_t("action|back")}
@@ -63,12 +64,18 @@ export function ChatThemeActions({
     disabled: boolean;
     error: string | null;
     onCancel: () => void;
-    onSet: () => void;
+    onSet: (event: MouseEvent<HTMLButtonElement>) => void;
 }): JSX.Element {
     return (
         <>
             <div className="mx_GuaThemePanel_actions">
-                <Button className="mx_Dialog_nonDialogButton" kind="secondary" size="sm" onClick={onCancel}>
+                <Button
+                    className="mx_Dialog_nonDialogButton"
+                    kind="secondary"
+                    size="sm"
+                    disabled={saving}
+                    onClick={onCancel}
+                >
                     {_t("action|cancel")}
                 </Button>
                 <Button
@@ -83,11 +90,16 @@ export function ChatThemeActions({
                     {setLabel}
                 </Button>
             </div>
-            {error && (
-                <p className="mx_GuaThemePanel_error" role="alert">
-                    {error}
-                </p>
-            )}
+            <ThemeError error={error} />
         </>
+    );
+}
+
+export function ThemeError({ error }: { error: string | null }): JSX.Element | null {
+    if (!error) return null;
+    return (
+        <p className="mx_GuaThemePanel_error" role="alert">
+            {error}
+        </p>
     );
 }
