@@ -5,7 +5,6 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
-import fixtures from "./fixtures/live-wallpaper-motion-fixtures.json";
 import { runFrameLoop } from "../../../../src/gua/chatTheme/live/frameLoop";
 import { SlowFrameCheck, whileThumbnailStarts } from "../../../../src/gua/chatTheme/live/slowFrames";
 import {
@@ -14,8 +13,6 @@ import {
     LiveWallpaperClock,
     liveWallpaperRestartOpacity,
     liveWallpaperTime,
-    SendPulse,
-    sendPulse,
     wallpaperMotion,
     type MotionConditions,
 } from "../../../../src/gua/chatTheme/live/timing";
@@ -37,27 +34,6 @@ function feed(watchdog: Pick<FrameWatchdog, "onFrame">, intervalMs: number, coun
 }
 
 describe("live wallpaper timing", () => {
-    it.each(fixtures.pulse.cases.map((c) => [c.name, c] as const))(
-        "plays the shared pulse case %s",
-        (_name, fixture) => {
-            const pulse = new SendPulse();
-            let sent = 0;
-            for (const [time, expected] of fixture.samples) {
-                while (sent < fixture.sends.length && fixture.sends[sent] <= time)
-                    pulse.send(fixture.sends[sent++] * 1000);
-                expect(Math.abs(pulse.at(time * 1000) - expected)).toBeLessThan(1e-9);
-            }
-            expect(sent).toBe(fixture.sends.length);
-        },
-    );
-
-    it("uses the shared envelope", () => {
-        expect([fixtures.pulse.rise, fixtures.pulse.decay, fixtures.pulse.end]).toEqual([0.25, 0.9, 4.2]);
-        expect(sendPulse(-0.01)).toBe(0);
-        expect(sendPulse(0.25)).toBe(1);
-        expect(sendPulse(4.21)).toBe(0);
-    });
-
     it("starts at the still and wraps every 30 minutes", () => {
         expect(liveWallpaperTime(151, 0)).toBe(151);
         expect(liveWallpaperTime(151, 1700)).toBe(51);

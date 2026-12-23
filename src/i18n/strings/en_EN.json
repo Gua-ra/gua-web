@@ -1393,8 +1393,6 @@
                 "sunset": "Sunset"
             },
             "preview_label": "Background preview: %(name)s",
-            "preview_send": "Play the wallpaper effect",
-            "preview_send_hint": "Shows how the wallpaper reacts when you send a message.",
             "previewing": "Previewing %(name)s. Select “%(action)s” to keep it.",
             "sample": {
                 "incoming": "How does it look?",

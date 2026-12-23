@@ -5,13 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
-import {
-    aspectFill,
-    liveFrame,
-    liveRenderScale,
-    pulseOrigin,
-    type Rect,
-} from "../../../../src/gua/chatTheme/model/layout";
+import { aspectFill, liveFrame, liveRenderScale, type Rect } from "../../../../src/gua/chatTheme/model/layout";
 
 function expectRect(actual: Rect, expected: Rect): void {
     for (const key of ["x", "y", "width", "height"] as const) expect(actual[key]).toBeCloseTo(expected[key], 9);
@@ -53,15 +47,5 @@ describe("wallpaper layout", () => {
         expect(live.resolution).toEqual([2580, 5592]);
         expect(live.offset[0]).toBe(1290);
         expect(live.offset[1]).toBe(0);
-    });
-
-    it("places the pulse on the visible chat, y from the bottom", () => {
-        const live = liveFrame(1290, 2796, 0.5, 0.5, 1);
-        const [x, y] = pulseOrigin(live, { left: 0, right: 1290, top: 0, bottom: 2796 });
-        expect(x).toBeCloseTo(1290 * 0.83, 9);
-        expect(y).toBeCloseTo(2796 * 0.113, 9);
-        const [columnX, aboveComposer] = pulseOrigin(live, { left: 90, right: 1200, top: 64, bottom: 2596 });
-        expect(columnX).toBeCloseTo(90 + 1110 * 0.83, 9);
-        expect(aboveComposer).toBeCloseTo(200 + (2596 - 64) * 0.113, 9);
     });
 });

@@ -14,9 +14,6 @@ const FRAME_TOLERANCE_MS = 4;
 const TIME_PERIOD_SECONDS = 1800;
 /** How long a wallpaper takes to fade out before its time wraps, and to fade back in after it. */
 const RESTART_FADE_SECONDS = 1;
-const PULSE_RISE_SECONDS = 0.25;
-const PULSE_DECAY_SECONDS = 0.9;
-const PULSE_END_SECONDS = 4.2;
 
 /** The shader's `u_time`: it starts at the still's time, so the first frame is the still. */
 export function liveWallpaperTime(stillTime: number, elapsedSeconds: number): number {
@@ -30,34 +27,6 @@ export function liveWallpaperRestartOpacity(stillTime: number, elapsedSeconds: n
     const untilWrap = TIME_PERIOD_SECONDS - sinceWrap;
     const distance = total < TIME_PERIOD_SECONDS ? untilWrap : Math.min(sinceWrap, untilWrap);
     return Math.min(1, distance / RESTART_FADE_SECONDS);
-}
-
-export function sendPulse(secondsSinceStart: number): number {
-    if (secondsSinceStart < 0 || secondsSinceStart > PULSE_END_SECONDS) return 0;
-    const rise = Math.min(1, secondsSinceStart / PULSE_RISE_SECONDS);
-    const decay = Math.exp(-Math.max(0, secondsSinceStart - PULSE_RISE_SECONDS) / PULSE_DECAY_SECONDS);
-    return rise * rise * (3 - 2 * rise) * decay;
-}
-
-function sendPulseRiseSeconds(value: number): number {
-    return PULSE_RISE_SECONDS * (0.5 - Math.sin(Math.asin(1 - 2 * value) / 3));
-}
-
-/**
- * A send during a pulse does not restart it from 0, which would snap the shaders' rings back: the new pulse starts at
- * the point of its rising edge that matches the current value.
- */
-export class SendPulse {
-    private startMs?: number;
-
-    public send(nowMs: number): void {
-        const current = this.startMs === undefined ? 0 : sendPulse((nowMs - this.startMs) / 1000);
-        this.startMs = nowMs - sendPulseRiseSeconds(current) * 1000;
-    }
-
-    public at(nowMs: number): number {
-        return this.startMs === undefined ? 0 : sendPulse((nowMs - this.startMs) / 1000);
-    }
 }
 
 /** Advances only with drawn frames, at most `fps` a second, so a pause freezes the frame. */
