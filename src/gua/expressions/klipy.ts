@@ -96,14 +96,3 @@ export class KlipyGifProvider implements GifProvider {
         return `${BASE_URL}${encodeURIComponent(this.apiKey)}/gifs/${path}`;
     }
 }
-
-let provider: GifProvider | undefined;
-
-/**
- * The web bundle is public, so it never carries a provider key. GIF search stays unavailable on the
- * web until a Gua gateway holds the key on the server.
- */
-export function gifProvider(): GifProvider {
-    provider ??= new KlipyGifProvider("");
-    return provider;
-}

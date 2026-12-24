@@ -18,7 +18,6 @@ import { _t } from "../../languageHandler";
 import { useMatrixClientContext } from "../../contexts/MatrixClientContext";
 import { favouriteGif, unfavouriteGif } from "./gifLibrary";
 import { type GifFile, type GifItem, type GifPage, type GifProvider, gifPreview, gifSearchPlaceholder } from "./gifs";
-import { gifProvider } from "./klipy";
 import { useGifFavourites } from "./libraries";
 import { useRecentGifs } from "./recents";
 import { useShouldAnimate } from "./media";
@@ -34,7 +33,7 @@ export type GifBrowse = "recent" | "favourites" | "trending";
 interface Props {
     target: ExpressionTarget;
     onFinished(): void;
-    provider?: GifProvider;
+    provider: GifProvider;
 }
 
 interface Results {
@@ -45,7 +44,7 @@ interface Results {
 
 type Status = "loading" | "error" | "ready";
 
-export function GifsTab({ target, onFinished, provider = gifProvider() }: Props): JSX.Element {
+export function GifsTab({ target, onFinished, provider }: Props): JSX.Element {
     const client = useMatrixClientContext();
     const recents = useRecentGifs(client.getSafeUserId(), provider.description.id);
     const [favouriteIds, favouritesDocument] = useGifFavourites(provider.description.id);
@@ -79,7 +78,6 @@ export function GifsTab({ target, onFinished, provider = gifProvider() }: Props)
     );
 
     useEffect(() => {
-        if (!provider.isAvailable) return;
         request.current?.abort();
         const controller = new AbortController();
         request.current = controller;
@@ -133,14 +131,6 @@ export function GifsTab({ target, onFinished, provider = gifProvider() }: Props)
             showError(_t("gua|expressions|library_update_failed"));
         });
     };
-
-    if (!provider.isAvailable) {
-        return (
-            <div className="mx_GuaGifsTab">
-                <p className="mx_GuaExpressionPanel_message">{_t("gua|expressions|gifs_unavailable")}</p>
-            </div>
-        );
-    }
 
     if (preview) {
         return (

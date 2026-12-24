@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
-import React from "react";
+import React, { type JSX } from "react";
 import { act, fireEvent, render, screen, waitFor } from "jest-matrix-react";
 import { type MatrixClient, MatrixEvent, Room } from "matrix-js-sdk/src/matrix";
 import { mocked } from "jest-mock";
@@ -37,7 +37,6 @@ function gif(id: string): GifItem {
 function provider(overrides: Partial<GifProvider> = {}): GifProvider {
     return {
         description: KLIPY_DESCRIPTION,
-        isAvailable: true,
         search: jest.fn(async (query: string) => ({ items: [gif(`search-${query}`)], page: 1, hasNext: false })),
         trending: jest.fn(async () => ({ items: [gif("trending")], page: 1, hasNext: false })),
         items: jest.fn(async (ids: string[]) => ids.map(gif)),
@@ -60,8 +59,12 @@ describe("ExpressionPanel", () => {
         onCreateSticker = jest.fn();
     });
 
-    function renderPanel(gifProvider: GifProvider = provider()): ReturnType<typeof render> {
-        return render(
+    function renderPanel(...gifProviders: GifProvider[]): ReturnType<typeof render> {
+        return render(panel(gifProviders));
+    }
+
+    function panel(gifProviders: GifProvider[]): JSX.Element {
+        return (
             <MatrixClientContext.Provider value={client}>
                 <ExpressionPanel
                     room={room}
@@ -69,19 +72,19 @@ describe("ExpressionPanel", () => {
                     addEmoji={jest.fn()}
                     onFinished={onFinished}
                     onCreateSticker={onCreateSticker}
-                    gifProvider={gifProvider}
+                    gifProviders={gifProviders}
                 />
-            </MatrixClientContext.Provider>,
+            </MatrixClientContext.Provider>
         );
     }
 
     it("opens on Stickers first, then on the last tab used", async () => {
-        const { unmount } = renderPanel();
+        const { unmount } = renderPanel(provider());
         expect(screen.getByRole("tab", { name: "Stickers" })).toHaveAttribute("aria-selected", "true");
         fireEvent.click(screen.getByRole("tab", { name: "GIF" }));
         await screen.findByRole("button", { name: "GIF, GIF trending" });
         unmount();
-        renderPanel();
+        renderPanel(provider());
         expect(screen.getByRole("tab", { name: "GIF" })).toHaveAttribute("aria-selected", "true");
         await screen.findByRole("button", { name: "GIF, GIF trending" });
     });
@@ -147,40 +150,23 @@ describe("ExpressionPanel", () => {
     describe("GIF tab", () => {
         beforeEach(() => localStorage.setItem("mx_gua_expressions_last_tab", "gif"));
 
-        it("has no GIF tab and asks the provider nothing when it is unavailable", () => {
-            const gifs = provider({ isAvailable: false });
-            renderPanel(gifs);
+        it("has no GIF tab without a provider", () => {
+            renderPanel();
             expect(screen.queryByRole("tab", { name: "GIF" })).toBeNull();
             expect(screen.getByRole("tab", { name: "Stickers" })).toHaveAttribute("aria-selected", "true");
-            expect(gifs.trending).not.toHaveBeenCalled();
-            expect(gifs.search).not.toHaveBeenCalled();
-            expect(gifs.items).not.toHaveBeenCalled();
         });
 
         it("starts on Trending", async () => {
-            renderPanel();
+            renderPanel(provider());
             expect(await screen.findByRole("button", { name: "GIF, GIF trending" })).toBeInTheDocument();
             expect(screen.getByRole("button", { name: "Trending" })).toHaveAttribute("aria-pressed", "true");
         });
 
-        it("returns to stickers when the provider becomes unavailable", async () => {
-            const gifs = provider();
-            const panel = renderPanel(gifs);
+        it("returns to stickers when the provider goes away", async () => {
+            const { rerender } = renderPanel(provider());
             await screen.findByRole("button", { name: "GIF, GIF trending" });
 
-            Object.defineProperty(gifs, "isAvailable", { value: false });
-            panel.rerender(
-                <MatrixClientContext.Provider value={client}>
-                    <ExpressionPanel
-                        room={room}
-                        target={{ roomId: room.roomId }}
-                        addEmoji={jest.fn()}
-                        onFinished={onFinished}
-                        onCreateSticker={onCreateSticker}
-                        gifProvider={gifs}
-                    />
-                </MatrixClientContext.Provider>,
-            );
+            rerender(panel([]));
 
             expect(screen.queryByRole("tab", { name: "GIF" })).toBeNull();
             expect(screen.getByRole("tab", { name: "Stickers" })).toHaveAttribute("aria-selected", "true");
@@ -216,7 +202,7 @@ describe("ExpressionPanel", () => {
 
         it("previews a GIF and sends it with its caption", async () => {
             mocked(sendGif).mockResolvedValue();
-            renderPanel();
+            renderPanel(provider());
             fireEvent.click(await screen.findByRole("button", { name: "GIF, GIF trending" }));
             fireEvent.change(screen.getByPlaceholderText("Add a caption"), { target: { value: "oi" } });
             fireEvent.click(screen.getByRole("button", { name: "Send" }));
@@ -232,7 +218,7 @@ describe("ExpressionPanel", () => {
         });
 
         it("toggles a favourite on right-click", async () => {
-            renderPanel();
+            renderPanel(provider());
             fireEvent.contextMenu(await screen.findByRole("button", { name: "GIF, GIF trending" }));
             await waitFor(() =>
                 expect(client.setAccountData).toHaveBeenCalledWith("global.gua.gifs", {

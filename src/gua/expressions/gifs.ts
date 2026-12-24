@@ -42,6 +42,13 @@ export interface GifPage {
     hasNext: boolean;
 }
 
+export interface GifCategory {
+    id: string;
+    title: string;
+    /** Its picture. */
+    cover: GifItem;
+}
+
 export interface GifSelection {
     size: GifSize;
     file: GifFile;
@@ -63,10 +70,13 @@ export interface GifProviderDescription {
 
 export interface GifProvider {
     readonly description: GifProviderDescription;
-    readonly isAvailable: boolean;
     search(query: string, page: number, signal?: AbortSignal): Promise<GifPage>;
     trending(page: number, signal?: AbortSignal): Promise<GifPage>;
+    /** The ones that still exist. */
     items(ids: string[], signal?: AbortSignal): Promise<GifItem[]>;
+    /** Both absent from a provider without categories. */
+    categories?(signal?: AbortSignal): Promise<GifCategory[]>;
+    category?(id: string, page: number, signal?: AbortSignal): Promise<GifPage>;
 }
 
 export function gifPreview(item: GifItem): GifFile | undefined {

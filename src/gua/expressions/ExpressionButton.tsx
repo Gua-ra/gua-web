@@ -19,8 +19,7 @@ import ContextMenu, { aboveLeftOf, type MenuProps, useContextMenu } from "../../
 import { CollapsibleButton } from "../../components/views/rooms/CollapsibleButton";
 import { OverflowMenuContext } from "../../components/views/rooms/MessageComposerButtons";
 import { ExpressionPanel } from "./ExpressionPanel";
-import { type GifProvider } from "./gifs";
-import { gifProvider as bundledGifProvider } from "./klipy";
+import { useGifProviders } from "./gifProviders";
 import StickerEditorDialog from "./StickerEditorDialog";
 import { showError } from "./StickersTab";
 
@@ -31,7 +30,6 @@ interface Props {
     addEmoji(unicode: string): boolean;
     menuPosition?: MenuProps;
     className?: string;
-    gifProvider?: GifProvider;
 }
 
 /** Takes the place of the emoji button while the stickers and GIFs flag is on. */
@@ -42,9 +40,9 @@ export function ExpressionButton({
     addEmoji,
     menuPosition,
     className,
-    gifProvider = bundledGifProvider(),
 }: Props): JSX.Element {
     const overflowMenuCloser = useContext(OverflowMenuContext);
+    const gifProviders = useGifProviders();
     const { timelineRenderingType } = useScopedRoomContext("timelineRenderingType");
     const [menuDisplayed, button, openMenu, closeMenu] = useContextMenu();
     const fileInput = useRef<HTMLInputElement>(null);
@@ -106,7 +104,7 @@ export function ExpressionButton({
                     target={target}
                     addEmoji={addEmoji}
                     onFinished={onFinished}
-                    gifProvider={gifProvider}
+                    gifProviders={gifProviders}
                     onCreateSticker={() => {
                         // The panel sits above dialogs, so it closes before the editor opens.
                         onFinished();
@@ -123,7 +121,7 @@ export function ExpressionButton({
                 className={classNames("mx_EmojiButton", className, { mx_EmojiButton_highlight: menuDisplayed })}
                 iconClassName="mx_EmojiButton_icon"
                 onClick={openMenu}
-                title={gifProvider.isAvailable ? _t("gua|expressions|open") : _t("gua|expressions|open_no_gifs")}
+                title={gifProviders.length > 0 ? _t("gua|expressions|open") : _t("gua|expressions|open_no_gifs")}
                 inputRef={button}
             />
             <input
