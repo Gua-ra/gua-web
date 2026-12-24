@@ -116,6 +116,8 @@ export function hasGifScheme(url: URL): boolean {
 export function isAllowedGifUrl(url: string, { allowedHosts }: GifProviderDescription): boolean {
     const parsed = parseUrl(url);
     if (!parsed || !hasGifScheme(parsed)) return false;
+    // A media host may be the homeserver too, and the service worker adds the access token to its media requests.
+    if (parsed.pathname.startsWith("/_matrix/")) return false;
     return allowedHosts.some((host) => (typeof host === "string" ? host === parsed.host : host.test(parsed.host)));
 }
 

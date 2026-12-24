@@ -209,3 +209,13 @@ describe("parseGifService", () => {
         expect(isAllowedGifUrl("http://gifs.example.org/m/a/sm.webp", description)).toBe(false);
     });
 });
+
+    it.each([
+        "/_matrix/media/v3/download/example.org/abc",
+        "/_matrix/media/v3/thumbnail/example.org/abc?width=1&height=1",
+        "/m/../_matrix/media/v3/download/example.org/abc",
+        "/%2e/_matrix/media/v3/download/example.org/abc",
+    ])("refuses %s, as the service worker would add the access token on the homeserver", (path) => {
+        const { description } = parse()!;
+        expect(isAllowedGifUrl(`https://gifs.example.org${path}`, description)).toBe(false);
+    });
