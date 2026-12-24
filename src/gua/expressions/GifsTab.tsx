@@ -16,10 +16,10 @@ import ArrowLeftIcon from "@vector-im/compound-design-tokens/assets/web/icons/ar
 
 import { _t } from "../../languageHandler";
 import { useMatrixClientContext } from "../../contexts/MatrixClientContext";
-import { favouriteGif, KLIPY, unfavouriteGif } from "./gifLibrary";
+import { favouriteGif, unfavouriteGif } from "./gifLibrary";
 import { type GifFile, type GifItem, type GifPage, type GifProvider, gifPreview, gifSearchPlaceholder } from "./gifs";
 import { gifProvider } from "./klipy";
-import { useKlipyGifFavourites } from "./libraries";
+import { useGifFavourites } from "./libraries";
 import { useRecentGifs } from "./recents";
 import { useShouldAnimate } from "./media";
 import { type ExpressionTarget, sendGif } from "./senders";
@@ -47,8 +47,8 @@ type Status = "loading" | "error" | "ready";
 
 export function GifsTab({ target, onFinished, provider = gifProvider() }: Props): JSX.Element {
     const client = useMatrixClientContext();
-    const recents = useRecentGifs(client.getSafeUserId());
-    const [favouriteIds, favouritesDocument] = useKlipyGifFavourites();
+    const recents = useRecentGifs(client.getSafeUserId(), provider.description.id);
+    const [favouriteIds, favouritesDocument] = useGifFavourites(provider.description.id);
     const [query, setQuery] = useState("");
     const [searchTerm, setSearchTerm] = useState("");
     const [browse, setBrowse] = useState<GifBrowse>("trending");
@@ -126,8 +126,8 @@ export function GifsTab({ target, onFinished, provider = gifProvider() }: Props)
     const favourites = useMemo(() => new Set(favouriteIds), [favouriteIds]);
     const toggleFavourite = (item: GifItem): void => {
         const edit = favourites.has(item.id)
-            ? (content: Record<string, unknown>) => unfavouriteGif(content, item.id, KLIPY)
-            : (content: Record<string, unknown>) => favouriteGif(content, item.id, KLIPY);
+            ? (content: Record<string, unknown>) => unfavouriteGif(content, item.id, provider.description.id)
+            : (content: Record<string, unknown>) => favouriteGif(content, item.id, provider.description.id);
         favouritesDocument.update(edit).catch((error) => {
             logger.error("Could not update GIF favourites", error);
             showError(_t("gua|expressions|library_update_failed"));

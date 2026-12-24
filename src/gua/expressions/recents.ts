@@ -8,6 +8,7 @@ Please see LICENSE files in the repository root for full details.
 import { useMemo, useSyncExternalStore } from "react";
 import { logger } from "matrix-js-sdk/src/logger";
 
+import { KLIPY } from "./klipy";
 import { type StickerImage, stickerImageFromJson, stickerImageToJson } from "./StickerImage";
 
 const MAX_RECENTS = 30;
@@ -102,8 +103,7 @@ const STICKERS: RecentsKind<StickerImage> = {
     sameAs: (a, b) => a.url === b.url,
 };
 
-const GIFS: RecentsKind<string> = {
-    key: (userId) => storageKey("gifs", userId),
+const GIFS: Omit<RecentsKind<string>, "key"> = {
     decode: (value) => (typeof value === "string" ? value : undefined),
     encode: (id) => id,
     sameAs: (a, b) => a === b,
@@ -113,8 +113,11 @@ export function useRecentStickers(userId: string): Recents<StickerImage> {
     return useRecents(STICKERS.key(userId), STICKERS.decode, STICKERS.encode, STICKERS.sameAs);
 }
 
-export function useRecentGifs(userId: string): Recents<string> {
-    return useRecents(GIFS.key(userId), GIFS.decode, GIFS.encode, GIFS.sameAs);
+/** Each provider has its own 30. */
+export function useRecentGifs(userId: string, provider: string): Recents<string> {
+    // Recents saved before there were other providers are KLIPY's, so KLIPY keeps their key.
+    const key = storageKey("gifs", provider === KLIPY ? userId : `${provider}_${userId}`);
+    return useRecents(key, GIFS.decode, GIFS.encode, GIFS.sameAs);
 }
 
 /** For senders that outlive the panel, such as the sticker editor. */
