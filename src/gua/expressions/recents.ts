@@ -19,7 +19,7 @@ function storageKey(kind: "stickers" | "gifs", userId: string): string {
     return `mx_gua_recent_${kind}_${userId}`;
 }
 
-function read(key: string): string | null {
+export function read(key: string): string | null {
     try {
         return window.localStorage.getItem(key);
     } catch {
@@ -27,13 +27,18 @@ function read(key: string): string | null {
     }
 }
 
+/** Throws when the storage is full or turned off. */
+export function save(key: string, value: unknown): void {
+    window.localStorage.setItem(key, JSON.stringify(value));
+    listeners.forEach((listener) => listener());
+}
+
 function write(key: string, value: unknown[]): void {
     try {
-        window.localStorage.setItem(key, JSON.stringify(value));
+        save(key, value);
     } catch (error) {
         logger.warn("Could not store recent expressions", error);
     }
-    listeners.forEach((listener) => listener());
 }
 
 function parse(json: string | null): unknown[] {
@@ -46,7 +51,7 @@ function parse(json: string | null): unknown[] {
 }
 
 /** Also hears other tabs, whose writes arrive as storage events. */
-function subscribe(listener: () => void): () => void {
+export function subscribe(listener: () => void): () => void {
     listeners.add(listener);
     window.addEventListener("storage", listener);
     return () => {

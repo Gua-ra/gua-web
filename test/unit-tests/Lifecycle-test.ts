@@ -33,6 +33,7 @@ import { persistAccessTokenInStorage, persistRefreshTokenInStorage } from "../..
 import { encryptPickleKey } from "../../src/utils/tokens/pickling";
 import * as StorageManager from "../../src/utils/StorageManager.ts";
 import type BasePlatform from "../../src/BasePlatform.ts";
+import { hideChatGifs, rememberSeenGif } from "../../src/gua/expressions/seenGifs";
 import { localStorageCheckpointStore } from "../../src/gua/resolver/verification/checkpointStore";
 import { VerifierCrypto } from "../../src/gua/resolver/verification/ed25519";
 import { ResolverVerification } from "../../src/gua/resolver/verification/ResolverVerifier";
@@ -1023,6 +1024,26 @@ describe("Lifecycle", () => {
             );
 
             expect(MatrixClientPeg.unset).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("the GIFs seen in chats", () => {
+        beforeEach(() => {
+            jest.spyOn(MatrixJs, "createClient").mockReturnValue(mockClient);
+            localStorage.clear();
+        });
+
+        it.each([
+            ["the storage reset of a sign-in", () => Lifecycle.clearStorage()],
+            ["sign-out", () => Lifecycle.onLoggedOut()],
+        ])("are removed by %s, and so are the hidden chats", async (_reset, reset) => {
+            rememberSeenGif(userId, { roomId: "!room", eventId: "$gif", seenAt: 1, width: 1, height: 1 });
+            hideChatGifs(userId, "!hidden");
+            expect(JSON.stringify(localStorage)).toMatch(/\$gif.*!hidden/);
+
+            await reset();
+
+            expect(JSON.stringify(localStorage)).not.toMatch(/seen_gifs|\$gif|!hidden/);
         });
     });
 

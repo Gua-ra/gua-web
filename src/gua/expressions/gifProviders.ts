@@ -11,6 +11,7 @@ import { logger } from "matrix-js-sdk/src/logger";
 
 import { useMatrixClientContext } from "../../contexts/MatrixClientContext";
 import { useSettingValue } from "../../hooks/useSettings";
+import SettingsStore from "../../settings/SettingsStore";
 import { type GifProvider } from "./gifs";
 import { GIF_SERVICE_WK_KEY, parseGifService } from "./gifService";
 import { GuaGifProvider } from "./guaGifProvider";
@@ -56,4 +57,13 @@ export function useGifProviders(): GifProvider[] {
     );
     const service = useSyncExternalStore(subscribe, () => (isOn ? readService(client) : undefined));
     return useMemo(() => (isOn ? gifProviders(service && JSON.parse(service)) : []), [isOn, service]);
+}
+
+/** Whether there is a GIF tab, for code outside React. */
+export function hasGifTab(client: MatrixClient): boolean {
+    if (!SettingsStore.getValue("feature_gua_expressions") || !SettingsStore.getValue("feature_gua_gif_search")) {
+        return false;
+    }
+    const service = readService(client);
+    return bundledKlipy.isAvailable || parseGifService(service && JSON.parse(service)) !== undefined;
 }
