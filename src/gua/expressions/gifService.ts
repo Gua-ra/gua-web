@@ -72,7 +72,7 @@ function parseSearchPlaceholder(value: unknown): Record<string, string> | undefi
     if (!isJsonObject(value)) return undefined;
     const texts = Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === "string");
     if (texts.length < Object.keys(value).length) return undefined;
-    return Object.fromEntries(texts.map(([tag, text]) => [tag.toLowerCase(), text]));
+    return Object.fromEntries(texts.filter(([, text]) => text.trim()).map(([tag, text]) => [tag.toLowerCase(), text]));
 }
 
 function parseAttribution(value: unknown): GifProviderDescription["attribution"] {

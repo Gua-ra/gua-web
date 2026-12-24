@@ -157,6 +157,7 @@ describe("parseGifService", () => {
         expect(placeholder({ "pt": "Pesquisar", "pt-PT": "Procurar" })).toBe("Pesquisar");
         expect(placeholder({ "en": "Find", "pt-PT": "Procurar" })).toBe("Search GIFs");
         expect(placeholder({ "pt-BR": "" })).toBe("Search GIFs");
+        expect(placeholder({ "pt": "Pesquisar", "pt-BR": " " })).toBe("Pesquisar");
         language.mockReturnValue("en");
         expect(placeholder({})).toBe("Search GIFs");
     });
@@ -208,7 +209,6 @@ describe("parseGifService", () => {
         expect(isAllowedGifUrl("https://a.gifs.example.org/m/a/sm.webp", description)).toBe(false);
         expect(isAllowedGifUrl("http://gifs.example.org/m/a/sm.webp", description)).toBe(false);
     });
-});
 
     it.each([
         "/_matrix/media/v3/download/example.org/abc",
@@ -219,3 +219,4 @@ describe("parseGifService", () => {
         const { description } = parse()!;
         expect(isAllowedGifUrl(`https://gifs.example.org${path}`, description)).toBe(false);
     });
+});

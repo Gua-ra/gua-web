@@ -124,9 +124,11 @@ describe("KLIPY", () => {
         }
     });
 
-    it("leaves out a file on another host", () => {
+    it("leaves out a file on another host, and an item without any other", () => {
         const file = { sm: { webp: { url: "https://ads.example.org/a.webp", width: 1, height: 1, size: 1 } } };
-        expect(parseGifPage(page([gif("a", { file })]), 1, KLIPY_DESCRIPTION).items[0].renditions).toEqual({});
+        expect(parseGifPage(page([gif("a", { file }), gif("b", { file: {} })]), 1, KLIPY_DESCRIPTION).items).toEqual(
+            [],
+        );
     });
 
     it("sends the region, else the language", () => {

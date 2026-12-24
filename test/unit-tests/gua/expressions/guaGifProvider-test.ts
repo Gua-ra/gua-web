@@ -141,10 +141,18 @@ describe("GuaGifProvider", () => {
         ]);
     });
 
-    it("leaves out files on any other host", async () => {
-        const file = { sm: { webp: { url: "https://other.example.org/a.webp", width: 1, height: 1, size: 1 } } };
-        const { items } = await client(respond(page([gif("a", { file })]))).trending(1);
-        expect(items[0].renditions).toEqual({});
+    it("leaves out files on any other host, and items left with none", async () => {
+        const webp = (host: string): object => ({
+            webp: { url: `https://${host}/a.webp`, width: 1, height: 1, size: 1 },
+        });
+        const fetchFn = respond(
+            page([
+                gif("a", { file: { hd: webp("other.example.org"), sm: webp("media.example.org") } }),
+                gif("b", { file: { hd: webp("other.example.org") } }),
+            ]),
+        );
+        const { items } = await client(fetchFn).trending(1);
+        expect(items.map((item) => [item.id, Object.keys(item.renditions)])).toEqual([["a", ["sm"]]]);
     });
 
     it("fails on an error, once", async () => {

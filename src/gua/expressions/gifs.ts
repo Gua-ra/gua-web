@@ -121,7 +121,7 @@ export function isAllowedGifUrl(url: string, { allowedHosts }: GifProviderDescri
     return allowedHosts.some((host) => (typeof host === "string" ? host === parsed.host : host.test(parsed.host)));
 }
 
-/** Items that are not GIFs are skipped: KLIPY mixes other types, ads included, into some results. */
+/** Items that are not GIFs, or have no file to show, are skipped: KLIPY mixes other types, ads included, into some results. */
 export function parseGifItem(json: unknown, provider: GifProviderDescription): GifItem | undefined {
     if (!isJsonObject(json) || json.type !== "gif") return undefined;
     // Items are looked up by slug, not by numeric id.
@@ -134,6 +134,7 @@ export function parseGifItem(json: unknown, provider: GifProviderDescription): G
         const animated = parseFile(formats?.webp, provider);
         if (animated) renditions[size] = { animated, still: parseFile(formats?.jpg, provider) };
     }
+    if (Object.keys(renditions).length === 0) return undefined;
     const item: GifItem = { id: slug, title: stringField(json, "title") ?? "", renditions };
 
     const source = isJsonObject(json.source) ? json.source : undefined;
