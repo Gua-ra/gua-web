@@ -1442,6 +1442,15 @@
         "expressions": {
             "add_favourite": "Add to favourites",
             "browse": "Browse",
+            "chats_clear_description": "They will be removed from this list, not from your chats. Hidden chats stay hidden.",
+            "chats_clear_title": "Clear the GIFs from your chats?",
+            "chats_empty": "GIFs you see in your chats will show up here. This stays on this device.",
+            "chats_hidden": {
+                "one": "%(count)s chat hidden",
+                "other": "%(count)s chats hidden"
+            },
+            "chats_hide": "Hide GIFs from this chat",
+            "chats_show_again": "Show them again",
             "create_sticker": "Create sticker",
             "delete_description": "It will be removed from My stickers on all your devices.",
             "delete_title": "Delete this sticker?",
@@ -1452,6 +1461,7 @@
             "editor_zoom": "Zoom",
             "from_pack": "From %(name)s",
             "gif_caption": "Add a caption",
+            "gif_from_chat": "GIF from %(name)s",
             "gif_label": "GIF, %(body)s",
             "gif_search_labs_description": "Show a GIF tab next to stickers when your server offers GIFs. What you search for is sent to its GIF service.",
             "gif_search_labs_name": "GIF search",
@@ -1472,6 +1482,7 @@
             "saved_sticker": "Saved to my stickers",
             "search_gifs": "Search GIFs",
             "search_stickers": "Search stickers",
+            "section_chats": "From your chats",
             "section_favourites": "Favourites",
             "section_mine": "My stickers",
             "section_recent": "Recent",

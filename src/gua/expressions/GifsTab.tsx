@@ -12,6 +12,7 @@ import TimeIcon from "@vector-im/compound-design-tokens/assets/web/icons/time";
 import FavouriteIcon from "@vector-im/compound-design-tokens/assets/web/icons/favourite";
 import FavouriteSolidIcon from "@vector-im/compound-design-tokens/assets/web/icons/favourite-solid";
 import ChartIcon from "@vector-im/compound-design-tokens/assets/web/icons/chart";
+import ChatIcon from "@vector-im/compound-design-tokens/assets/web/icons/chat";
 import ArrowLeftIcon from "@vector-im/compound-design-tokens/assets/web/icons/arrow-left";
 
 import { _t } from "../../languageHandler";
@@ -31,15 +32,16 @@ import { useGifFavourites } from "./libraries";
 import { useRecentGifs } from "./recents";
 import { useShouldAnimate } from "./media";
 import { type ExpressionTarget, sendGif } from "./senders";
+import { ChatGifPreview, ChatGifs, type SeenGifMessage, useSeenGifMessages } from "./ChatGifs";
 import { ExpressionSearch } from "./ExpressionSearch";
+import { GifColumns, isNearEnd } from "./GifColumns";
 import { showError } from "./StickersTab";
 
 const SEARCH_DELAY_MS = 300;
-const LOAD_MORE_MARGIN_PX = 300;
 
 const LAST_SOURCE_KEY = "mx_gua_gifs_last_source";
 
-type GifBrowse = "recent" | "favourites" | "trending" | GifCategory;
+type GifBrowse = "chats" | "recent" | "favourites" | "trending" | GifCategory;
 
 function lastSource(): string | null {
     try {
@@ -125,12 +127,17 @@ function ProviderGifs({ target, onFinished, provider, sourceSwitch }: ProviderGi
     const [status, setStatus] = useState<Status>("loading");
     const [attempt, setAttempt] = useState(0);
     const [preview, setPreview] = useState<GifItem>();
+    const [chatPreview, setChatPreview] = useState<SeenGifMessage>();
     const request = useRef<AbortController>(undefined);
 
     useEffect(() => {
         const timer = window.setTimeout(() => setSearchTerm(query.trim()), SEARCH_DELAY_MS);
         return () => window.clearTimeout(timer);
     }, [query]);
+
+    // These GIFs are on the device, so the provider is not asked for anything while they are shown.
+    const showsChats = browse === "chats" && !searchTerm;
+    const chatGifs = useSeenGifMessages(showsChats);
 
     // Recent and favourite lists are fetched by id, so they reload when the ids change.
     const ids = browse === "recent" ? recents.items : browse === "favourites" ? favouriteIds : undefined;
@@ -150,6 +157,7 @@ function ProviderGifs({ target, onFinished, provider, sourceSwitch }: ProviderGi
 
     useEffect(() => {
         request.current?.abort();
+        if (showsChats) return;
         const controller = new AbortController();
         request.current = controller;
         setStatus("loading");
@@ -167,7 +175,7 @@ function ProviderGifs({ target, onFinished, provider, sourceSwitch }: ProviderGi
             },
         );
         return () => controller.abort();
-    }, [provider, load, attempt]);
+    }, [provider, load, attempt, showsChats]);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -232,6 +240,17 @@ function ProviderGifs({ target, onFinished, provider, sourceSwitch }: ProviderGi
         );
     }
 
+    if (chatPreview) {
+        return (
+            <ChatGifPreview
+                gif={chatPreview}
+                target={target}
+                onBack={() => setChatPreview(undefined)}
+                onFinished={onFinished}
+            />
+        );
+    }
+
     const isBrowsing = !searchTerm && !query.trim();
     const open = (section: GifBrowse): void => {
         setQuery("");
@@ -277,18 +296,19 @@ function ProviderGifs({ target, onFinished, provider, sourceSwitch }: ProviderGi
                 value={query}
                 onChange={setQuery}
             />
-            <div
-                className="mx_GuaGifsTab_results"
-                onScroll={(event) => {
-                    const element = event.currentTarget;
-                    if (element.scrollTop + element.clientHeight > element.scrollHeight - LOAD_MORE_MARGIN_PX) {
-                        loadMore();
-                    }
-                }}
-            >
-                {body}
-            </div>
-            {attribution && (
+            {showsChats ? (
+                <ChatGifs gifs={chatGifs} onSelect={setChatPreview} />
+            ) : (
+                <div
+                    className="mx_GuaGifsTab_results"
+                    onScroll={(event) => {
+                        if (isNearEnd(event.currentTarget)) loadMore();
+                    }}
+                >
+                    {body}
+                </div>
+            )}
+            {attribution && !showsChats && (
                 <p className="mx_GuaGifsTab_attribution">
                     {attribution.url ? (
                         <ExternalLink href={attribution.url}>{attribution.text}</ExternalLink>
@@ -298,6 +318,12 @@ function ProviderGifs({ target, onFinished, provider, sourceSwitch }: ProviderGi
                 </p>
             )}
             <nav className="mx_GuaExpressionPanel_bottomBar" aria-label={_t("gua|expressions|browse")}>
+                <BrowseButton
+                    label={_t("gua|expressions|section_chats")}
+                    icon={<ChatIcon width={24} height={24} aria-hidden />}
+                    selected={isBrowsing && browse === "chats"}
+                    onClick={() => open("chats")}
+                />
                 <BrowseButton
                     label={_t("gua|expressions|section_recent")}
                     icon={<TimeIcon width={24} height={24} aria-hidden />}
@@ -373,41 +399,23 @@ interface GridProps {
     onToggleFavourite(item: GifItem): void;
 }
 
-/** Two columns, each item placed in the shorter one, in the order the provider returned them. */
-export function masonryColumns<T>(items: T[], aspect: (item: T) => number): [T[], T[]] {
-    const columns: [T[], T[]] = [[], []];
-    const heights = [0, 0];
-    for (const item of items) {
-        const column = heights[1] < heights[0] ? 1 : 0;
-        columns[column].push(item);
-        heights[column] += aspect(item);
-    }
-    return columns;
-}
-
 function GifGrid({ items, favourites, onSelect, onToggleFavourite }: GridProps): JSX.Element {
     const animate = useShouldAnimate();
-    const columns = masonryColumns(items, (item) => {
-        const file = gifPreview(item);
-        return file ? file.height / Math.max(file.width, 1) : 1;
-    });
     return (
-        <div className="mx_GuaGifsTab_grid">
-            {columns.map((column, index) => (
-                <div key={index} className="mx_GuaGifsTab_column">
-                    {column.map((item) => (
-                        <GifTile
-                            key={item.id}
-                            item={item}
-                            animate={animate}
-                            isFavourite={favourites.has(item.id)}
-                            onSelect={() => onSelect(item)}
-                            onToggleFavourite={() => onToggleFavourite(item)}
-                        />
-                    ))}
-                </div>
-            ))}
-        </div>
+        <GifColumns
+            items={items}
+            size={gifPreview}
+            renderTile={(item) => (
+                <GifTile
+                    key={item.id}
+                    item={item}
+                    animate={animate}
+                    isFavourite={favourites.has(item.id)}
+                    onSelect={() => onSelect(item)}
+                    onToggleFavourite={() => onToggleFavourite(item)}
+                />
+            )}
+        />
     );
 }
 

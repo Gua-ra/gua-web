@@ -160,6 +160,15 @@
         "expressions": {
             "add_favourite": "Añadir a favoritos",
             "browse": "Explorar",
+            "chats_clear_description": "Se quitarán de esta lista, no de tus chats. Los chats ocultos seguirán ocultos.",
+            "chats_clear_title": "¿Borrar los GIF de tus chats?",
+            "chats_empty": "Los GIF que veas en tus chats aparecerán aquí. Esto se queda en este dispositivo.",
+            "chats_hidden": {
+                "one": "%(count)s chat oculto",
+                "other": "%(count)s chats ocultos"
+            },
+            "chats_hide": "Ocultar los GIF de este chat",
+            "chats_show_again": "Volver a mostrarlos",
             "create_sticker": "Crear sticker",
             "delete_description": "Se quitará de Mis stickers en todos tus dispositivos.",
             "delete_title": "¿Eliminar este sticker?",
@@ -170,6 +179,7 @@
             "editor_zoom": "Zoom",
             "from_pack": "De %(name)s",
             "gif_caption": "Añadir un comentario",
+            "gif_from_chat": "GIF de %(name)s",
             "gif_label": "GIF, %(body)s",
             "gif_search_labs_description": "Muestra una pestaña de GIF junto a los stickers cuando tu servidor ofrece GIF. Lo que busques se envía a su servicio de GIF.",
             "gif_search_labs_name": "Búsqueda de GIF",
@@ -190,6 +200,7 @@
             "saved_sticker": "Guardado en mis stickers",
             "search_gifs": "Buscar GIF",
             "search_stickers": "Buscar stickers",
+            "section_chats": "De tus chats",
             "section_favourites": "Favoritos",
             "section_mine": "Mis stickers",
             "section_recent": "Recientes",

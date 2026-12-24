@@ -244,6 +244,15 @@
         "expressions": {
             "add_favourite": "Adicionar aos favoritos",
             "browse": "Navegar",
+            "chats_clear_description": "Eles saem só desta lista, não das suas conversas. As conversas ocultas continuam ocultas.",
+            "chats_clear_title": "Limpar os GIFs das suas conversas?",
+            "chats_empty": "Os GIFs que você vir nas suas conversas vão aparecer aqui. Isso fica só neste dispositivo.",
+            "chats_hidden": {
+                "one": "%(count)s conversa oculta",
+                "other": "%(count)s conversas ocultas"
+            },
+            "chats_hide": "Ocultar os GIFs desta conversa",
+            "chats_show_again": "Mostrar de novo",
             "create_sticker": "Criar figurinha",
             "delete_description": "Ela será removida de Minhas figurinhas em todos os seus dispositivos.",
             "delete_title": "Apagar esta figurinha?",
@@ -254,6 +263,7 @@
             "editor_zoom": "Zoom",
             "from_pack": "De %(name)s",
             "gif_caption": "Adicionar legenda",
+            "gif_from_chat": "GIF de %(name)s",
             "gif_label": "GIF, %(body)s",
             "gif_search_labs_description": "Mostra uma aba de GIFs ao lado das figurinhas quando o seu servidor oferece GIFs. O que você buscar é enviado ao serviço de GIFs dele.",
             "gif_search_labs_name": "Busca de GIFs",
@@ -274,6 +284,7 @@
             "saved_sticker": "Salva nas minhas figurinhas",
             "search_gifs": "Buscar GIFs",
             "search_stickers": "Buscar figurinhas",
+            "section_chats": "Das suas conversas",
             "section_favourites": "Favoritos",
             "section_mine": "Minhas figurinhas",
             "section_recent": "Recentes",
