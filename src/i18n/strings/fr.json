@@ -160,9 +160,9 @@
         "expressions": {
             "add_favourite": "Ajouter aux favoris",
             "browse": "Parcourir",
-            "chats_clear_description": "Ils seront retirés de cette liste, pas de vos conversations. Les conversations masquées le resteront.",
-            "chats_clear_title": "Effacer les GIF de vos conversations ?",
-            "chats_empty": "Les GIF que vous voyez dans vos conversations apparaîtront ici. Cela reste sur cet appareil.",
+            "chats_clear_description": "Rien n’est supprimé de vos conversations. Les conversations masquées le restent.",
+            "chats_clear_title": "Effacer cette liste de GIF ?",
+            "chats_empty": "Les GIF que vous voyez dans vos conversations apparaîtront ici. La liste reste uniquement sur cet appareil.",
             "chats_hidden": {
                 "one": "%(count)s conversation masquée",
                 "other": "%(count)s conversations masquées"

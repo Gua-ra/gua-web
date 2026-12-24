@@ -160,15 +160,15 @@
         "expressions": {
             "add_favourite": "Añadir a favoritos",
             "browse": "Explorar",
-            "chats_clear_description": "Se quitarán de esta lista, no de tus chats. Los chats ocultos seguirán ocultos.",
-            "chats_clear_title": "¿Borrar los GIF de tus chats?",
-            "chats_empty": "Los GIF que veas en tus chats aparecerán aquí. Esto se queda en este dispositivo.",
+            "chats_clear_description": "No se elimina nada de tus chats. Los chats ocultos siguen ocultos.",
+            "chats_clear_title": "¿Borrar esta lista de GIF?",
+            "chats_empty": "Los GIF que veas en tus chats aparecerán aquí. La lista se queda solo en este dispositivo.",
             "chats_hidden": {
                 "one": "%(count)s chat oculto",
                 "other": "%(count)s chats ocultos"
             },
             "chats_hide": "Ocultar los GIF de este chat",
-            "chats_show_again": "Volver a mostrarlos",
+            "chats_show_again": "Mostrar de nuevo",
             "create_sticker": "Crear sticker",
             "delete_description": "Se quitará de Mis stickers en todos tus dispositivos.",
             "delete_title": "¿Eliminar este sticker?",

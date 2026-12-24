@@ -1442,9 +1442,9 @@
         "expressions": {
             "add_favourite": "Add to favourites",
             "browse": "Browse",
-            "chats_clear_description": "They will be removed from this list, not from your chats. Hidden chats stay hidden.",
-            "chats_clear_title": "Clear the GIFs from your chats?",
-            "chats_empty": "GIFs you see in your chats will show up here. This stays on this device.",
+            "chats_clear_description": "Nothing is deleted from your chats. Hidden chats stay hidden.",
+            "chats_clear_title": "Clear this list of GIFs?",
+            "chats_empty": "GIFs you see in your chats will show up here. The list stays on this device.",
             "chats_hidden": {
                 "one": "%(count)s chat hidden",
                 "other": "%(count)s chats hidden"

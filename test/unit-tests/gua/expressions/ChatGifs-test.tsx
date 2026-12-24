@@ -148,7 +148,7 @@ describe("From your chats", () => {
     it("says what will show up while there is nothing", async () => {
         await open();
         expect(
-            screen.getByText("GIFs you see in your chats will show up here. This stays on this device."),
+            screen.getByText("GIFs you see in your chats will show up here. The list stays on this device."),
         ).toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "Options" })).toBeNull();
     });
@@ -202,13 +202,13 @@ describe("From your chats", () => {
         await see("Pets", "cat");
         const { unmount } = await open();
         await chooseOption("Clear");
-        let dialog = await screen.findByRole("dialog", { name: "Clear the GIFs from your chats?" });
+        let dialog = await screen.findByRole("dialog", { name: "Clear this list of GIFs?" });
         fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
         await act(async () => {});
         expect(tiles()).toHaveLength(1);
 
         await chooseOption("Clear");
-        dialog = await screen.findByRole("dialog", { name: "Clear the GIFs from your chats?" });
+        dialog = await screen.findByRole("dialog", { name: "Clear this list of GIFs?" });
         unmount();
         fireEvent.click(within(dialog).getByRole("button", { name: "Clear" }));
         await waitFor(() => expect(seenGifs(ME).gifs).toEqual([]));
