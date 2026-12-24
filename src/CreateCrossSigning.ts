@@ -36,6 +36,9 @@ export async function createCrossSigning(cli: MatrixClient): Promise<void> {
     });
 }
 
+/** Thrown by {@link uiAuthCallback} when the user closes the dialog instead of authenticating. */
+export class AuthCancelledError extends Error {}
+
 export async function uiAuthCallback(
     matrixClient: MatrixClient,
     makeRequest: (authData: AuthDict | null) => Promise<void>,
@@ -84,7 +87,7 @@ export async function uiAuthCallback(
         });
         const [confirmed] = await finished;
         if (!confirmed) {
-            throw new Error("Cross-signing key upload auth canceled");
+            throw new AuthCancelledError("Cross-signing key upload auth canceled");
         }
     }
 }

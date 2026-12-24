@@ -12,6 +12,9 @@ import { render, screen } from "jest-matrix-react";
 import userEvent from "@testing-library/user-event";
 
 import { ResetIdentityPanel } from "../../../../../../src/components/views/settings/encryption/ResetIdentityPanel";
+import { AuthCancelledError } from "../../../../../../src/CreateCrossSigning";
+import Modal from "../../../../../../src/Modal";
+import ErrorDialog from "../../../../../../src/components/views/dialogs/ErrorDialog";
 import { createTestClient, withClientContextRenderOptions } from "../../../../../test-utils";
 
 describe("<ResetIdentityPanel />", () => {
@@ -44,6 +47,27 @@ describe("<ResetIdentityPanel />", () => {
 
         expect(matrixClient.getCrypto()!.resetEncryption).toHaveBeenCalled();
         expect(onReset).toHaveBeenCalled();
+    });
+
+    it.each([
+        ["cancelled", new AuthCancelledError(), 0],
+        ["failed", new Error("offline"), 1],
+    ])("should let the user try again after a %s reset", async (_, error, errorDialogs) => {
+        const user = userEvent.setup();
+        const createDialog = jest.spyOn(Modal, "createDialog").mockReturnValue({} as any);
+        jest.spyOn(matrixClient.getCrypto()!, "resetEncryption").mockRejectedValue(error);
+
+        const onReset = jest.fn();
+        render(
+            <ResetIdentityPanel variant="compromised" onReset={onReset} onCancelClick={jest.fn()} />,
+            withClientContextRenderOptions(matrixClient),
+        );
+        await user.click(screen.getByRole("button", { name: "Continue" }));
+
+        expect(await screen.findByRole("button", { name: "Continue" })).toBeEnabled();
+        expect(onReset).not.toHaveBeenCalled();
+        expect(createDialog.mock.calls.filter(([dialog]) => dialog === ErrorDialog)).toHaveLength(errorDialogs);
+        createDialog.mockRestore();
     });
 
     it("should display the 'forgot recovery key' variant correctly", async () => {
