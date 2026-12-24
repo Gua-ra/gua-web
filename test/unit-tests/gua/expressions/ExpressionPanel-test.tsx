@@ -361,5 +361,25 @@ describe("ExpressionPanel", () => {
             renderPanel(source(GUA, { categories: jest.fn().mockRejectedValue(new Error("offline")) }));
             await screen.findByRole("button", { name: "GIF, GIF gua-trending" });
         });
+
+        it("asks for categories that could not be loaded again once the provider answers", async () => {
+            const categories = jest
+                .fn()
+                .mockRejectedValueOnce(new Error("offline"))
+                .mockResolvedValue([{ id: "greetings", title: "Greetings", cover: gif("cover") }]);
+            const trending = jest
+                .fn()
+                .mockRejectedValueOnce(new Error("offline"))
+                .mockResolvedValue({ items: [gif("trending")], page: 1, hasNext: false });
+            renderPanel(source(GUA, { categories, trending }));
+            await screen.findByText("Couldn't load GIFs");
+            expect(screen.queryByRole("button", { name: "Greetings" })).not.toBeInTheDocument();
+
+            press("Recent");
+            await screen.findByRole("button", { name: "Greetings" });
+            press("Trending");
+            await screen.findByRole("button", { name: "GIF, GIF trending" });
+            expect(categories).toHaveBeenCalledTimes(2);
+        });
     });
 });

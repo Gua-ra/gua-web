@@ -126,6 +126,8 @@ function ProviderGifs({ target, onFinished, provider, sourceSwitch }: ProviderGi
     const [results, setResults] = useState<Results>({ items: [], page: 0, hasNext: false });
     const [status, setStatus] = useState<Status>("loading");
     const [attempt, setAttempt] = useState(0);
+    const [categoriesAttempt, setCategoriesAttempt] = useState(0);
+    const categoriesFailed = useRef(false);
     const [preview, setPreview] = useState<GifItem>();
     const [chatPreview, setChatPreview] = useState<SeenGifMessage>();
     const request = useRef<AbortController>(undefined);
@@ -167,6 +169,8 @@ function ProviderGifs({ target, onFinished, provider, sourceSwitch }: ProviderGi
                 if (controller.signal.aborted) return;
                 setResults({ items: page.items, page: page.page, hasNext: page.hasNext });
                 setStatus("ready");
+                // The provider answers again, and only a failed list of GIFs has a button to try again.
+                if (categoriesFailed.current) setCategoriesAttempt((count) => count + 1);
             },
             (error) => {
                 if (controller.signal.aborted) return;
@@ -179,16 +183,19 @@ function ProviderGifs({ target, onFinished, provider, sourceSwitch }: ProviderGi
 
     useEffect(() => {
         const controller = new AbortController();
+        categoriesFailed.current = false;
         provider.categories?.(controller.signal).then(
             (loaded) => {
                 if (!controller.signal.aborted) setCategories(loaded);
             },
             (error) => {
-                if (!controller.signal.aborted) logger.warn("Could not load GIF categories", error);
+                if (controller.signal.aborted) return;
+                logger.warn("Could not load GIF categories", error);
+                categoriesFailed.current = true;
             },
         );
         return () => controller.abort();
-    }, [provider, attempt]);
+    }, [provider, attempt, categoriesAttempt]);
 
     const loadMore = (): void => {
         if (status !== "ready" || !results.hasNext) return;
