@@ -218,6 +218,50 @@ Please see LICENSE files in the repository root for full details.
     }
 }
 
+.mx_GuaGifsTab_sources {
+    display: flex;
+    gap: var(--cpd-space-1x);
+    margin: var(--cpd-space-2x) var(--cpd-space-2x) 0;
+    flex-shrink: 0;
+}
+
+.mx_GuaGifsTab_source {
+    flex: 1;
+    min-width: 0;
+    min-height: 32px;
+    padding: 0 var(--cpd-space-2x);
+    border: 1px solid var(--cpd-color-border-interactive-secondary);
+    border-radius: 16px;
+    background: none;
+    color: var(--cpd-color-text-secondary);
+    font: var(--cpd-font-body-sm-medium);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover,
+    &[aria-pressed="true"] {
+        background-color: var(--cpd-color-bg-subtle-secondary);
+        color: var(--cpd-color-text-primary);
+    }
+
+    &[aria-pressed="true"] {
+        border-color: var(--cpd-color-border-interactive-primary);
+    }
+}
+
+.mx_GuaGifsTab_attribution,
+.mx_GuaGifPreview_credit {
+    margin: 0;
+    padding: var(--cpd-space-1x) var(--cpd-space-3x);
+    color: var(--cpd-color-text-secondary);
+    font: var(--cpd-font-body-xs-regular);
+    text-align: center;
+    overflow-wrap: anywhere;
+    flex-shrink: 0;
+}
+
 .mx_GuaGifsTab_grid {
     display: flex;
     gap: var(--cpd-space-2x);

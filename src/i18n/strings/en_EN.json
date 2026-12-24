@@ -1456,6 +1456,7 @@
             "gif_search_labs_description": "Show a GIF tab next to stickers when your server offers GIFs. What you search for is sent to its GIF service.",
             "gif_search_labs_name": "GIF search",
             "gif_send_failed": "Couldn't send the GIF",
+            "gif_source": "GIF source",
             "gifs_load_failed": "Couldn't load GIFs",
             "gifs_none": "No GIFs found",
             "gifs_trending": "Trending",

@@ -65,7 +65,7 @@ describe("GIF search", () => {
 
     afterEach(async () => {
         fetch.mockRestore();
-        await SettingsStore.setValue("feature_gua_gif_search", null, SettingLevel.DEVICE, null);
+        await act(() => SettingsStore.setValue("feature_gua_gif_search", null, SettingLevel.DEVICE, null));
     });
 
     const turnOn = (): Promise<void> =>

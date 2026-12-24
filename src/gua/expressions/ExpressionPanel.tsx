@@ -87,7 +87,7 @@ export function ExpressionPanel({
             content = <EmojiPicker onChoose={addEmoji} onFinished={onFinished} />;
             break;
         case "gif":
-            content = <GifsTab target={target} onFinished={onFinished} provider={gifProviders[0]} />;
+            content = <GifsTab target={target} onFinished={onFinished} providers={gifProviders} />;
             break;
         case "stickers":
             content = (
