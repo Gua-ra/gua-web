@@ -21,9 +21,10 @@ import { addReplyToMessageContent } from "../../utils/Reply";
 import { doMaybeLocalRoomAction } from "../../utils/local-room";
 import { BLURHASH_FIELD, createThumbnail } from "../../utils/image-media";
 import { blobIsAnimated } from "../../utils/Image";
-import { type JsonObject, type StickerImage } from "./StickerImage";
+import { MediaEventHelper } from "../../utils/MediaEventHelper";
+import { type JsonObject, numberField, type StickerImage } from "./StickerImage";
 import { stickerContent } from "./stickerContent";
-import { type GifItem, type GifProviderDescription, gifForSending, isAllowedGifUrl } from "./gifs";
+import { DEFAULT_GIF_BODY, type GifItem, type GifProviderDescription, gifForSending, isAllowedGifUrl } from "./gifs";
 
 const MAX_DOWNLOAD_SIZE = 10_000_000;
 
@@ -62,40 +63,85 @@ export async function sendGif(
         download(fetchFn, selection.file.url, provider),
         selection.still ? downloadStill(fetchFn, selection.still.url, provider) : undefined,
     ]);
-    const mimetype = await gifMimetype(file);
-    const filename = `${selection.body}.${mimetype === "image/gif" ? "gif" : "webp"}`;
     const credit = item.requiredCredit;
     // The credit names the GIF, so that what the user wrote is not taken for the author's.
     const lines = [caption.trim(), credit && `${selection.body} (${credit.credit}, ${credit.licence})`].filter(Boolean);
+    await sendGifFile(client, target, {
+        file,
+        mimetype: await gifMimetype(file),
+        width: selection.file.width,
+        height: selection.file.height,
+        still: still && selection.still && { ...selection.still, file: still },
+        title: selection.body,
+        caption: lines.join("\n"),
+    });
+}
 
+/**
+ * Sends the GIF of a message as a new one, with nothing in it that leads back to that message. An error can name the
+ * file's address, so it must not be logged.
+ */
+export async function sendSeenGif(client: MatrixClient, target: ExpressionTarget, event: MatrixEvent): Promise<void> {
+    const file = await new MediaEventHelper(event).sourceBlob.value;
+    if (file.size > MAX_DOWNLOAD_SIZE) throw new GifRefusedError(`The GIF is larger than ${MAX_DOWNLOAD_SIZE} bytes`);
+    const mimetype = await gifMimetype(file);
+    const still = await drawStill(new Blob([file], { type: mimetype }));
+    const { info } = event.getContent();
+    await sendGifFile(client, target, {
+        file,
+        mimetype,
+        width: still?.info.w ?? numberField(info, "w"),
+        height: still?.info.h ?? numberField(info, "h"),
+        still: still && {
+            file: still.thumbnail,
+            width: still.info.thumbnail_info!.w!,
+            height: still.info.thumbnail_info!.h!,
+        },
+        title: DEFAULT_GIF_BODY,
+    });
+}
+
+interface GifToSend {
+    file: Blob;
+    mimetype: string;
+    width?: number;
+    height?: number;
+    still?: { file: Blob; width: number; height: number };
+    title: string;
+    caption?: string;
+}
+
+async function sendGifFile(client: MatrixClient, target: ExpressionTarget, gif: GifToSend): Promise<void> {
+    const { file, mimetype, still, title, caption } = gif;
+    const filename = `${title}.${mimetype === "image/gif" ? "gif" : "webp"}`;
     const info: JsonObject = {
-        "h": selection.file.height,
+        "h": gif.height,
         "is_animated": true,
         "org.matrix.msc4230.is_animated": true,
         mimetype,
         "size": file.size,
-        "w": selection.file.width,
+        "w": gif.width,
     };
     const content: JsonObject = {
         msgtype: MsgType.Image,
-        body: lines.join("\n") || selection.body,
+        body: caption || title,
         // Clients show the body only when there is a file name too. The file keeps the GIF's title.
-        ...(lines.length > 0 && { filename }),
+        ...(caption && { filename }),
         info,
     };
 
-    if (still && selection.still) {
-        const thumbnail = await uploadFile(client, target.roomId, still);
+    if (still) {
+        const thumbnail = await uploadFile(client, target.roomId, still.file);
         content.info = {
             ...info,
             thumbnail_info: {
-                h: selection.still.height,
+                h: still.height,
                 mimetype: "image/jpeg",
-                size: still.size,
-                w: selection.still.width,
+                size: still.file.size,
+                w: still.width,
             },
             ...(thumbnail.file ? { thumbnail_file: thumbnail.file } : { thumbnail_url: thumbnail.url }),
-            ...(await blurhash(still, selection.still.width, selection.still.height)),
+            ...(await blurhash(still.file, still.width, still.height)),
         };
     }
 
@@ -184,16 +230,25 @@ async function gifMimetype(file: Blob): Promise<string> {
 
 /** The GIF still goes without a blurhash when the browser cannot decode it. */
 async function blurhash(still: Blob, width: number, height: number): Promise<JsonObject> {
+    const info = (await drawStill(still, width, height))?.info;
+    return info?.[BLURHASH_FIELD] ? { [BLURHASH_FIELD]: info[BLURHASH_FIELD] } : {};
+}
+
+/** The first frame as a JPEG, or undefined when the browser cannot decode the picture. */
+async function drawStill(
+    picture: Blob,
+    width?: number,
+    height?: number,
+): Promise<Awaited<ReturnType<typeof createThumbnail>> | undefined> {
     let url: string | undefined;
     try {
-        url = URL.createObjectURL(still);
+        url = URL.createObjectURL(picture);
         const image = new Image();
         image.src = url;
         await image.decode();
-        const { info } = await createThumbnail(image, width, height, "image/jpeg");
-        return info[BLURHASH_FIELD] ? { [BLURHASH_FIELD]: info[BLURHASH_FIELD] } : {};
+        return await createThumbnail(image, width ?? image.naturalWidth, height ?? image.naturalHeight, "image/jpeg");
     } catch {
-        return {};
+        return undefined;
     } finally {
         if (url) URL.revokeObjectURL(url);
     }

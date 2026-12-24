@@ -9,7 +9,7 @@ import { _t, getCurrentLanguage } from "../../languageHandler";
 import { isJsonObject, type JsonObject, numberField, stringField } from "./StickerImage";
 
 const MAX_HD_SIZE = 1_500_000;
-const DEFAULT_GIF_BODY = "GIF";
+export const DEFAULT_GIF_BODY = "GIF";
 const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]", "10.0.2.2"];
 
 const SIZES = ["hd", "md", "sm", "xs"] as const;
