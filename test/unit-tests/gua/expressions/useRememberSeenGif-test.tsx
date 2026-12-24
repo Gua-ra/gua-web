@@ -45,12 +45,13 @@ class FakeIntersectionObserver {
     }
 }
 
-function scrollTo(intersectionRatio: number): void {
-    act(() =>
+function scrollTo(intersectionRatio: number, stayMs = 500): void {
+    act(() => {
         watched.forEach((callback) =>
             callback([{ intersectionRatio } as IntersectionObserverEntry], {} as IntersectionObserver),
-        ),
-    );
+        );
+        jest.advanceTimersByTime(stayMs);
+    });
 }
 
 describe("GIFs seen in a chat", () => {
@@ -60,6 +61,7 @@ describe("GIFs seen in a chat", () => {
     let settings: Record<string, any>;
 
     beforeEach(() => {
+        jest.useFakeTimers();
         localStorage.clear();
         watched = new Map();
         window.IntersectionObserver = FakeIntersectionObserver as unknown as typeof IntersectionObserver;
@@ -82,6 +84,7 @@ describe("GIFs seen in a chat", () => {
     afterEach(() => {
         window.IntersectionObserver = RealIntersectionObserver;
         jest.restoreAllMocks();
+        jest.useRealTimers();
     });
 
     function gif(overrides: object = {}): MatrixEvent {
@@ -125,6 +128,17 @@ describe("GIFs seen in a chat", () => {
             gifs: [{ roomId: room.roomId, eventId: "$cat", seenAt: 1234, width: 200, height: 100 }],
             hiddenChats: [],
         });
+    });
+
+    it("are not remembered when they only scroll past, nor when their chat closes at once", () => {
+        const { unmount } = show(gif());
+        scrollTo(1, 499);
+        scrollTo(0.4, 500);
+        expect(stored()).toBeNull();
+        scrollTo(1, 499);
+        unmount();
+        jest.advanceTimersByTime(500);
+        expect(stored()).toBeNull();
     });
 
     it("are remembered in a thread too", () => {

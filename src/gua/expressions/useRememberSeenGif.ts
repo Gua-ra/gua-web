@@ -19,8 +19,10 @@ import { numberField } from "./StickerImage";
 
 /** The part of a message that has to be on screen for it to count as seen. */
 const SEEN_RATIO = 0.5;
+/** And how long, so that scrolling past a GIF neither counts nor writes to the storage. */
+const SEEN_AFTER_MS = 500;
 
-/** A ref for the body of an image message, which remembers a GIF each time it comes on screen in an open chat. */
+/** A ref for the body of an image message, which remembers a GIF each time it stays on screen in an open chat. */
 export function useRememberSeenGif(event: MatrixEvent): RefCallback<HTMLElement> | undefined {
     const client = useMatrixClientContext();
     const { room, timelineRenderingType } = useScopedRoomContext("room", "timelineRenderingType");
@@ -37,16 +39,20 @@ export function useRememberSeenGif(event: MatrixEvent): RefCallback<HTMLElement>
     const watch = useCallback(
         (element: HTMLElement | null) => {
             if (!element || !room || !eventId) return;
+            let timer: number | undefined;
             const observer = new IntersectionObserver(
                 (entries) => {
-                    if (entries.some(({ intersectionRatio }) => intersectionRatio >= SEEN_RATIO)) {
-                        remember(client, room, eventId, event);
-                    }
+                    window.clearTimeout(timer);
+                    if (entries[entries.length - 1].intersectionRatio < SEEN_RATIO) return;
+                    timer = window.setTimeout(() => remember(client, room, eventId, event), SEEN_AFTER_MS);
                 },
                 { threshold: SEEN_RATIO },
             );
             observer.observe(element);
-            return () => observer.disconnect();
+            return () => {
+                observer.disconnect();
+                window.clearTimeout(timer);
+            };
         },
         [client, room, eventId, event],
     );
