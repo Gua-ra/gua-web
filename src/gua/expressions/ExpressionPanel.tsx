@@ -11,7 +11,8 @@ import classNames from "classnames";
 
 import { _t } from "../../languageHandler";
 import EmojiPicker from "../../components/views/emojipicker/EmojiPicker";
-import { gifProvider as bundledGifProvider, type GifProvider } from "./klipy";
+import { type GifProvider } from "./gifs";
+import { gifProvider as bundledGifProvider } from "./klipy";
 import { type ExpressionTarget } from "./senders";
 import { StickersTab } from "./StickersTab";
 import { GifsTab } from "./GifsTab";

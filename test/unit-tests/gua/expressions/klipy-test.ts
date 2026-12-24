@@ -5,11 +5,12 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
+import { isAllowedGifUrl, parseGifPage } from "../../../../src/gua/expressions/gifs";
 import {
     GifsUnavailableError,
+    KLIPY_DESCRIPTION,
     KlipyGifProvider,
     klipyLocale,
-    parseKlipyPage,
 } from "../../../../src/gua/expressions/klipy";
 
 function gif(slug: string, extra: Record<string, unknown> = {}): Record<string, unknown> {
@@ -38,17 +39,17 @@ function respond(body: unknown, status = 200): jest.Mock {
 
 describe("KLIPY", () => {
     it("skips items that are not GIFs or have no slug", () => {
-        const result = parseKlipyPage(page([gif("a"), gif("ad", { type: "ad" }), gif(" ")]), 1);
+        const result = parseGifPage(page([gif("a"), gif("ad", { type: "ad" }), gif(" ")]), 1, KLIPY_DESCRIPTION);
         expect(result.items.map((item) => item.id)).toEqual(["a"]);
     });
 
     it("reads paging from the response", () => {
-        expect(parseKlipyPage(page([], { current_page: 3, has_next: true }), 1)).toEqual({
+        expect(parseGifPage(page([], { current_page: 3, has_next: true }), 1, KLIPY_DESCRIPTION)).toEqual({
             items: [],
             page: 3,
             hasNext: true,
         });
-        expect(parseKlipyPage({}, 2)).toEqual({ items: [], page: 2, hasNext: false });
+        expect(parseGifPage({}, 2, KLIPY_DESCRIPTION)).toEqual({ items: [], page: 2, hasNext: false });
     });
 
     it("searches with the documented parameters and no user identifiers", async () => {
@@ -104,6 +105,28 @@ describe("KLIPY", () => {
         const controller = new AbortController();
         await new KlipyGifProvider("key", fetchFn, () => "us").trending(1, controller.signal);
         expect(fetchFn.mock.calls[0][1]).toEqual({ signal: controller.signal });
+    });
+
+    it("allows only its own hosts, over https", () => {
+        for (const url of ["https://api.klipy.com/a", "https://static.klipy.com/a", "https://static2.klipy.com/a"]) {
+            expect(isAllowedGifUrl(url, KLIPY_DESCRIPTION)).toBe(true);
+        }
+        for (const url of [
+            "http://static.klipy.com/a",
+            "https://static.klipy.com:8443/a",
+            "https://static.klipy.com.example.org/a",
+            "https://example.org/static.klipy.com",
+            "https://ads.klipy.com/a",
+            "https://static.klipy.com@example.org/a",
+            "not a url",
+        ]) {
+            expect(isAllowedGifUrl(url, KLIPY_DESCRIPTION)).toBe(false);
+        }
+    });
+
+    it("leaves out a file on another host", () => {
+        const file = { sm: { webp: { url: "https://ads.example.org/a.webp", width: 1, height: 1, size: 1 } } };
+        expect(parseGifPage(page([gif("a", { file })]), 1, KLIPY_DESCRIPTION).items[0].renditions).toEqual({});
     });
 
     it("sends the region, else the language", () => {

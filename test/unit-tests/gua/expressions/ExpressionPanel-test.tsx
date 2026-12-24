@@ -12,7 +12,8 @@ import { mocked } from "jest-mock";
 
 import MatrixClientContext from "../../../../src/contexts/MatrixClientContext";
 import { ExpressionPanel } from "../../../../src/gua/expressions/ExpressionPanel";
-import { type GifItem, type GifProvider } from "../../../../src/gua/expressions/klipy";
+import { type GifItem, type GifProvider } from "../../../../src/gua/expressions/gifs";
+import { KLIPY_DESCRIPTION } from "../../../../src/gua/expressions/klipy";
 import { sendGif } from "../../../../src/gua/expressions/senders";
 import { stubClient } from "../../../test-utils";
 
@@ -35,6 +36,7 @@ function gif(id: string): GifItem {
 
 function provider(overrides: Partial<GifProvider> = {}): GifProvider {
     return {
+        description: KLIPY_DESCRIPTION,
         isAvailable: true,
         search: jest.fn(async (query: string) => ({ items: [gif(`search-${query}`)], page: 1, hasNext: false })),
         trending: jest.fn(async () => ({ items: [gif("trending")], page: 1, hasNext: false })),

@@ -22,7 +22,7 @@ import { doMaybeLocalRoomAction } from "../../utils/local-room";
 import { BLURHASH_FIELD, createThumbnail } from "../../utils/image-media";
 import { type JsonObject, type StickerImage } from "./StickerImage";
 import { stickerContent } from "./stickerContent";
-import { type GifItem, gifForSending } from "./klipy";
+import { type GifItem, gifForSending } from "./gifs";
 
 /** Where a sticker or GIF goes: the composer's thread relation and the event it replies to, if any. */
 export interface ExpressionTarget {

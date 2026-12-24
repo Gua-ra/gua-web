@@ -16,11 +16,13 @@ import { TimelineRenderingType } from "../../../../src/contexts/RoomContext";
 import defaultDispatcher from "../../../../src/dispatcher/dispatcher";
 import SettingsStore from "../../../../src/settings/SettingsStore";
 import { ExpressionButton } from "../../../../src/gua/expressions/ExpressionButton";
-import { type GifProvider } from "../../../../src/gua/expressions/klipy";
+import { type GifProvider } from "../../../../src/gua/expressions/gifs";
+import { KLIPY_DESCRIPTION } from "../../../../src/gua/expressions/klipy";
 import { getRoomContext, stubClient } from "../../../test-utils";
 
 function provider(isAvailable: boolean): GifProvider {
     return {
+        description: KLIPY_DESCRIPTION,
         isAvailable,
         search: jest.fn(async () => ({ items: [], page: 1, hasNext: false })),
         trending: jest.fn(async () => ({ items: [], page: 1, hasNext: false })),

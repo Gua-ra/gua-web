@@ -19,7 +19,8 @@ import ContextMenu, { aboveLeftOf, type MenuProps, useContextMenu } from "../../
 import { CollapsibleButton } from "../../components/views/rooms/CollapsibleButton";
 import { OverflowMenuContext } from "../../components/views/rooms/MessageComposerButtons";
 import { ExpressionPanel } from "./ExpressionPanel";
-import { gifProvider as bundledGifProvider, type GifProvider } from "./klipy";
+import { type GifProvider } from "./gifs";
+import { gifProvider as bundledGifProvider } from "./klipy";
 import StickerEditorDialog from "./StickerEditorDialog";
 import { showError } from "./StickersTab";
 

@@ -10,7 +10,7 @@ import { mocked } from "jest-mock";
 
 import { uploadFile } from "../../../../src/ContentMessages";
 import { GifSendError, sendGif, sendSticker } from "../../../../src/gua/expressions/senders";
-import { type GifItem } from "../../../../src/gua/expressions/klipy";
+import { type GifItem } from "../../../../src/gua/expressions/gifs";
 
 jest.mock("../../../../src/ContentMessages", () => ({
     ...jest.requireActual("../../../../src/ContentMessages"),

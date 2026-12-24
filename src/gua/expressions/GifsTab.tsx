@@ -17,7 +17,8 @@ import ArrowLeftIcon from "@vector-im/compound-design-tokens/assets/web/icons/ar
 import { _t } from "../../languageHandler";
 import { useMatrixClientContext } from "../../contexts/MatrixClientContext";
 import { favouriteGif, KLIPY, unfavouriteGif } from "./gifLibrary";
-import { type GifFile, type GifItem, type GifPage, type GifProvider, gifPreview, gifProvider } from "./klipy";
+import { type GifFile, type GifItem, type GifPage, type GifProvider, gifPreview, gifSearchPlaceholder } from "./gifs";
+import { gifProvider } from "./klipy";
 import { useKlipyGifFavourites } from "./libraries";
 import { useRecentGifs } from "./recents";
 import { useShouldAnimate } from "./media";
@@ -27,8 +28,6 @@ import { showError } from "./StickersTab";
 
 const SEARCH_DELAY_MS = 300;
 const LOAD_MORE_MARGIN_PX = 300;
-// KLIPY requires this wording, so it is not translated.
-const SEARCH_PLACEHOLDER = "Search KLIPY";
 
 export type GifBrowse = "recent" | "favourites" | "trending";
 
@@ -192,7 +191,11 @@ export function GifsTab({ target, onFinished, provider = gifProvider() }: Props)
 
     return (
         <div className="mx_GuaGifsTab">
-            <ExpressionSearch placeholder={SEARCH_PLACEHOLDER} value={query} onChange={setQuery} />
+            <ExpressionSearch
+                placeholder={gifSearchPlaceholder(provider.description)}
+                value={query}
+                onChange={setQuery}
+            />
             <div
                 className="mx_GuaGifsTab_results"
                 onScroll={(event) => {
@@ -269,7 +272,7 @@ interface GridProps {
     onToggleFavourite(item: GifItem): void;
 }
 
-/** Two columns, each item placed in the shorter one, in the order KLIPY returned them. */
+/** Two columns, each item placed in the shorter one, in the order the provider returned them. */
 export function masonryColumns<T>(items: T[], aspect: (item: T) => number): [T[], T[]] {
     const columns: [T[], T[]] = [[], []];
     const heights = [0, 0];
