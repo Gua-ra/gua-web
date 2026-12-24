@@ -1,0 +1,126 @@
+diff --git a/node_modules/matrix-js-sdk/src/rust-crypto/CrossSigningIdentity.ts b/node_modules/matrix-js-sdk/src/rust-crypto/CrossSigningIdentity.ts
+index 3d4c9ac..ec68a47 100644
+--- a/node_modules/matrix-js-sdk/src/rust-crypto/CrossSigningIdentity.ts
++++ b/node_modules/matrix-js-sdk/src/rust-crypto/CrossSigningIdentity.ts
+@@ -15,7 +15,8 @@ limitations under the License.
+ */
+ 
+ import {
+-    type OlmMachine,
++    OlmMachine,
++    UploadSigningKeysRequest,
+     type CrossSigningStatus,
+     type CrossSigningBootstrapRequests,
+ } from "@matrix-org/matrix-sdk-crypto-wasm";
+@@ -26,6 +27,7 @@ import { type Logger } from "../logger.ts";
+ import { type OutgoingRequestProcessor } from "./OutgoingRequestProcessor.ts";
+ import { type UIAuthCallback } from "../interactive-auth.ts";
+ import { type ServerSideSecretStorage } from "../secret-storage.ts";
++import { sleep } from "../utils.ts";
+ 
+ /** Manages the cross-signing keys for our own user.
+  *
+@@ -167,6 +169,75 @@ export class CrossSigningIdentity {
+         }
+     }
+ 
++    /**
++     * Replace our cross-signing keys, leaving the current ones in place until the server has accepted the new ones.
++     *
++     * Does what `resetCrossSigning` does in matrix-js-sdk 45.3.0, without the crypto package it needs: the new keys
++     * are created in a throwaway machine, because `bootstrapCrossSigning(true)` overwrites the keys of the machine
++     * it runs on before the upload is authorised.
++     *
++     * The new keys are not exported to secret storage.
++     */
++    public async replaceCrossSigning(authUploadDeviceSigningKeys?: UIAuthCallback<void>): Promise<void> {
++        let newKeys: RustSdkCryptoJs.CrossSigningKeyExport;
++        const throwawayMachine = await OlmMachine.initialize(this.olmMachine.userId, this.olmMachine.deviceId);
++        try {
++            const requests: CrossSigningBootstrapRequests = await throwawayMachine.bootstrapCrossSigning(true);
++            newKeys = (await throwawayMachine.exportCrossSigningKeys())!;
++            // The throwaway machine signed the master key as this device, but with a device key nobody else has.
++            const body = JSON.parse(requests.uploadSigningKeysRequest.body);
++            delete body.master_key.signatures;
++            this.logger.debug("replaceCrossSigning: publishing public keys to server");
++            await this.outgoingRequestProcessor.makeOutgoingRequest(
++                new UploadSigningKeysRequest(JSON.stringify(body)),
++                authUploadDeviceSigningKeys,
++            );
++        } finally {
++            throwawayMachine.close();
++        }
++
++        await this.importPublishedKeys(newKeys);
++
++        const device: RustSdkCryptoJs.Device = (await this.olmMachine.getDevice(
++            this.olmMachine.userId,
++            this.olmMachine.deviceId,
++        ))!;
++        try {
++            const request: RustSdkCryptoJs.SignatureUploadRequest = await device.verify();
++            await this.outgoingRequestProcessor.makeOutgoingRequest(request);
++        } finally {
++            device.free();
++        }
++    }
++
++    /**
++     * Import private keys whose public parts were just uploaded.
++     *
++     * The import is refused until our copy of the public keys matches, and a server with several workers can
++     * return the previous ones for a moment.
++     */
++    private async importPublishedKeys(keys: RustSdkCryptoJs.CrossSigningKeyExport): Promise<void> {
++        const maxAttempts = 5;
++        for (let attempt = 1; ; attempt++) {
++            await this.outgoingRequestProcessor.makeOutgoingRequest(
++                this.olmMachine.queryKeysForUsers([this.olmMachine.userId]),
++            );
++            try {
++                const status: CrossSigningStatus = await this.olmMachine.importCrossSigningKeys(
++                    keys.masterKey,
++                    keys.self_signing_key,
++                    keys.userSigningKey,
++                );
++                if (status.hasMaster && status.hasSelfSigning && status.hasUserSigning) return;
++                throw new Error("importCrossSigningKeys did not import all the keys");
++            } catch (e) {
++                if (attempt === maxAttempts) throw e;
++                this.logger.warn(`replaceCrossSigning: the new keys are not visible yet (attempt ${attempt})`, e);
++                await sleep(250 * 2 ** attempt);
++            }
++        }
++    }
++
+     /**
+      * Extract the cross-signing keys from the olm machine and save them to secret storage, if it is configured
+      *
+diff --git a/node_modules/matrix-js-sdk/src/rust-crypto/rust-crypto.ts b/node_modules/matrix-js-sdk/src/rust-crypto/rust-crypto.ts
+index 3feed3a..54b1331 100644
+--- a/node_modules/matrix-js-sdk/src/rust-crypto/rust-crypto.ts
++++ b/node_modules/matrix-js-sdk/src/rust-crypto/rust-crypto.ts
+@@ -1492,6 +1492,10 @@ export class RustCrypto extends TypedEventEmitter<RustCryptoEvents, CryptoEventH
+     public async resetEncryption(authUploadDeviceSigningKeys: UIAuthCallback<void>): Promise<void> {
+         this.logger.debug("resetEncryption: resetting encryption");
+ 
++        // Replace the cross-signing keys first, since this may require authentication.
++        // If the user cancels or fails it, their backup and secret storage are untouched.
++        await this.crossSigningIdentity.replaceCrossSigning(authUploadDeviceSigningKeys);
++
+         // Delete the dehydrated device, since any existing one will be signed
+         // by the wrong cross-signing key
+         this.dehydratedDeviceManager.delete();
+@@ -1501,12 +1505,6 @@ export class RustCrypto extends TypedEventEmitter<RustCryptoEvents, CryptoEventH
+ 
+         await this.deleteSecretStorage();
+ 
+-        // Reset the cross-signing keys
+-        await this.crossSigningIdentity.bootstrapCrossSigning({
+-            setupNewCrossSigning: true,
+-            authUploadDeviceSigningKeys,
+-        });
+-
+         // Create a new key backup
+         await this.resetKeyBackup();
+ 

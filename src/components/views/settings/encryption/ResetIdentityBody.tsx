@@ -10,13 +10,16 @@ import CheckIcon from "@vector-im/compound-design-tokens/assets/web/icons/check"
 import InfoIcon from "@vector-im/compound-design-tokens/assets/web/icons/info";
 import ErrorIcon from "@vector-im/compound-design-tokens/assets/web/icons/error-solid";
 import React, { type JSX, useState } from "react";
+import { logger } from "matrix-js-sdk/src/logger";
 
 import { _t } from "../../../../languageHandler";
 import { EncryptionCard } from "./EncryptionCard";
-import { uiAuthCallback } from "../../../../CreateCrossSigning";
+import { AuthCancelledError, uiAuthCallback } from "../../../../CreateCrossSigning";
 import { EncryptionCardButtons } from "./EncryptionCardButtons";
 import { EncryptionCardEmphasisedContent } from "./EncryptionCardEmphasisedContent";
 import { useMatrixClientContext } from "../../../../contexts/MatrixClientContext";
+import Modal from "../../../../Modal";
+import ErrorDialog from "../../dialogs/ErrorDialog";
 
 interface ResetIdentityBodyProps {
     /**
@@ -85,9 +88,18 @@ export function ResetIdentityBody({ onCancelClick, onReset, variant }: ResetIden
                     disabled={inProgress}
                     onClick={async () => {
                         setInProgress(true);
-                        await matrixClient
-                            .getCrypto()
-                            ?.resetEncryption((makeRequest) => uiAuthCallback(matrixClient, makeRequest));
+                        try {
+                            await matrixClient
+                                .getCrypto()
+                                ?.resetEncryption((makeRequest) => uiAuthCallback(matrixClient, makeRequest));
+                        } catch (e) {
+                            setInProgress(false);
+                            if (!(e instanceof AuthCancelledError)) {
+                                logger.error("Failed to reset encryption", e);
+                                Modal.createDialog(ErrorDialog);
+                            }
+                            return;
+                        }
                         onReset();
                     }}
                 >
