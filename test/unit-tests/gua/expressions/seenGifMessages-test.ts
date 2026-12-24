@@ -173,6 +173,29 @@ describe("a remembered GIF", () => {
         expect(server).not.toHaveBeenCalled();
     });
 
+    it("is kept, but not shown, while its room may still load", async () => {
+        const getValue = SettingsStore.getValue;
+        jest.spyOn(SettingsStore, "getValue").mockImplementation((setting, ...args) =>
+            setting === "feature_simplified_sliding_sync" ? true : getValue(setting, ...args),
+        );
+        client.store.removeRoom(ROOM);
+        expect(await readSeenGif(client, GIF)).toBe("hidden");
+        expect(isRemembered()).toBe(true);
+    });
+
+    it("is kept, but not shown, while its sender is ignored", async () => {
+        const ignored = jest
+            .spyOn(client, "isUserIgnored")
+            .mockImplementation((userId) => userId === "@ana:gua.global");
+        expect(await readSeenGif(client, GIF)).toBe("hidden");
+        await room.addLiveEvents([new MatrixEvent(message({ room_id: ROOM }))], { addToState: false });
+        expect(await readSeenGif(client, GIF)).toBe("hidden");
+        expect(isRemembered()).toBe(true);
+
+        ignored.mockReturnValue(false);
+        expect(await readSeenGif(client, GIF)).toBeInstanceOf(MatrixEvent);
+    });
+
     it.each([
         ["cannot be reached", () => Promise.reject(new Error("offline"))],
         ["has an error", async () => answer(500, {})],

@@ -59,6 +59,8 @@ export async function readSeenGif(client: MatrixClient, gif: SeenGif): Promise<M
 
 async function readMessage(client: MatrixClient, gif: SeenGif): Promise<MatrixEvent | NotShown> {
     const room = client.getRoom(gif.roomId);
+    // Sliding sync loads the rooms bit by bit, so one that is missing was not necessarily left.
+    if (!room && SettingsStore.getValue("feature_simplified_sliding_sync")) return "hidden";
     if (room?.getMyMembership() !== KnownMembership.Join) return "gone";
     if (!showsGif(room, gif.eventId)) return "hidden";
     let event: MatrixEvent;
@@ -68,6 +70,7 @@ async function readMessage(client: MatrixClient, gif: SeenGif): Promise<MatrixEv
         const errcode = error instanceof MatrixError ? error.errcode : undefined;
         return errcode === "M_NOT_FOUND" || errcode === "M_FORBIDDEN" ? "gone" : "unreachable";
     }
+    if (client.isUserIgnored(event.getSender()!)) return "hidden";
     await client.decryptEventIfNeeded(event);
     const edit = event.replacingEvent();
     if (edit) await client.decryptEventIfNeeded(edit);
