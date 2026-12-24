@@ -86,7 +86,7 @@ describe("sendGif", () => {
         expect([roomId, threadId, type]).toEqual(["!room", null, "m.room.message"]);
         expect(content).toEqual({
             msgtype: "m.image",
-            body: "Hello",
+            body: "Hello.webp",
             info: {
                 "h": 180,
                 "is_animated": true,

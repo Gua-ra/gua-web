@@ -108,7 +108,7 @@ describe("sendSeenGif", () => {
 
         expect(sent()).toEqual({
             msgtype: "m.image",
-            body: "GIF",
+            body: "GIF.webp",
             info: {
                 "w": 200,
                 "h": 100,
@@ -131,7 +131,7 @@ describe("sendSeenGif", () => {
         await sendSeenGif(client, { roomId: ENCRYPTED_ROOM }, event);
 
         const { body, filename, url, file, info } = sent();
-        expect({ body, filename, url }).toEqual({ body: "GIF", filename: undefined, url: undefined });
+        expect({ body, filename, url }).toEqual({ body: "GIF.webp", filename: undefined, url: undefined });
         expect(file).toMatchObject({ url: "mxc://gua.global/new2", key: { alg: "A256CTR" }, v: "v2" });
         expect(info.thumbnail_url).toBeUndefined();
         expect(info.thumbnail_file).toMatchObject({ url: "mxc://gua.global/new1" });

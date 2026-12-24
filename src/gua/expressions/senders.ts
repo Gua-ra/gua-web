@@ -124,8 +124,8 @@ async function sendGifFile(client: MatrixClient, target: ExpressionTarget, gif: 
     };
     const content: JsonObject = {
         msgtype: MsgType.Image,
-        body: caption || title,
-        // Clients show the body only when there is a file name too. The file keeps the GIF's title.
+        // Web clients draw a picture only when the name ends like one, and show a body as text only next to a file name.
+        body: caption || filename,
         ...(caption && { filename }),
         info,
     };
