@@ -139,7 +139,9 @@ Please see LICENSE files in the repository root for full details.
 
 .mx_GuaExpressionSearch_clear {
     display: flex;
-    padding: 0;
+    /* As high as the field, so that it is easy to hit, with the icon where it would be without the padding. */
+    padding: 9px;
+    margin: 0 -9px;
     border: none;
     background: none;
     color: var(--cpd-color-icon-secondary);
@@ -334,6 +336,7 @@ Please see LICENSE files in the repository root for full details.
 
 .mx_GuaGifPreview_compose {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: var(--cpd-space-2x);
     padding: var(--cpd-space-3x);
@@ -345,7 +348,8 @@ Please see LICENSE files in the repository root for full details.
             border-color: var(--cpd-color-border-focused);
         }
 
-        flex: 1;
+        /* Room for the placeholder of every language. With large text the button goes below. */
+        flex: 1 1 10em;
         min-width: 0;
         padding: var(--cpd-space-2x) var(--cpd-space-3x);
         border: 1px solid var(--cpd-color-border-interactive-primary);
