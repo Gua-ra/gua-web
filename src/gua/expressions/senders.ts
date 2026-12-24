@@ -64,8 +64,9 @@ export async function sendGif(
     ]);
     const mimetype = await gifMimetype(file);
     const filename = `${selection.body}.${mimetype === "image/gif" ? "gif" : "webp"}`;
-    const text = caption.trim() || selection.body;
     const credit = item.requiredCredit;
+    // The credit names the GIF, so that what the user wrote is not taken for the author's.
+    const lines = [caption.trim(), credit && `${selection.body} (${credit.credit}, ${credit.licence})`].filter(Boolean);
 
     const info: JsonObject = {
         "h": selection.file.height,
@@ -77,9 +78,9 @@ export async function sendGif(
     };
     const content: JsonObject = {
         msgtype: MsgType.Image,
-        body: credit ? `${text} (${credit.credit}, ${credit.licence})` : text,
+        body: lines.join("\n") || selection.body,
         // Clients show the body only when there is a file name too. The file keeps the GIF's title.
-        ...((caption.trim() || credit) && { filename }),
+        ...(lines.length > 0 && { filename }),
         info,
     };
 

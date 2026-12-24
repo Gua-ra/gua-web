@@ -221,7 +221,7 @@ describe("sendGif", () => {
         };
         // With a file name the body is a caption, which is what the other person sees.
         await expect(send("")).resolves.toEqual(["Hello (Ana, CC-BY-4.0)", "Hello.webp"]);
-        await expect(send("Bom dia")).resolves.toEqual(["Bom dia (Ana, CC-BY-4.0)", "Hello.webp"]);
+        await expect(send("Bom dia")).resolves.toEqual(["Bom dia\nHello (Ana, CC-BY-4.0)", "Hello.webp"]);
     });
 });
 
