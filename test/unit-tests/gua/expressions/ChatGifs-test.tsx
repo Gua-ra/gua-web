@@ -118,6 +118,10 @@ describe("From your chats", () => {
         return view;
     }
 
+    const aspectRatio = (tile: HTMLElement): number => {
+        const [width, height = 1] = tile.style.aspectRatio.split("/").map(Number);
+        return width / height;
+    };
     const tiles = (): HTMLElement[] => screen.queryAllByRole("button", { name: /^GIF from / });
     const pictures = (): string[] =>
         tiles().map((tile) => tile.querySelector("img")?.src.replace("http://this.is.a.url/gua.global/", "") ?? "");
@@ -261,6 +265,23 @@ describe("From your chats", () => {
             expect(seenGifs(ME).gifs.map(({ eventId }) => eventId)).toEqual(["$party"]);
         },
     );
+
+    it("keeps the tile of a GIF in proportion, whatever size its sender wrote", async () => {
+        const room = rooms.get("Pets")!;
+        const sizes = [
+            [200, 100],
+            [1, 1_000_000],
+            [1_000_000, 1],
+            [-5, 100],
+        ];
+        for (const [index, [width, height]] of sizes.entries()) {
+            await see("Pets", `${index}`);
+            rememberSeenGif(ME, { roomId: room.roomId, eventId: `$${index}`, seenAt: 1, width, height });
+        }
+        await open();
+        const ratios = tiles().map((tile) => [tile.querySelector("img")!.src.slice(-1), aspectRatio(tile)]);
+        expect(Object.fromEntries(ratios)).toEqual({ 0: 2, 1: 0.4, 2: 2.5, 3: 1 });
+    });
 
     it("gives way to a search with the provider, and is back once that is cleared", async () => {
         await see("Pets", "cat");

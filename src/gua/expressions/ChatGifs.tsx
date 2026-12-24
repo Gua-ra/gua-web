@@ -20,6 +20,7 @@ import { IS_MAC } from "../../Keyboard";
 import QuestionDialog from "../../components/views/dialogs/QuestionDialog";
 import { useMatrixClientContext } from "../../contexts/MatrixClientContext";
 import { useTypedEventEmitter } from "../../hooks/useEventEmitter";
+import { clamp } from "../../shared-components/utils/numbers";
 import { MediaEventHelper } from "../../utils/MediaEventHelper";
 import { GifColumns, isNearEnd } from "./GifColumns";
 import { useShouldAnimate } from "./media";
@@ -37,6 +38,10 @@ import {
 import { type ExpressionTarget, sendSeenGif } from "./senders";
 
 const PAGE_SIZE = 20;
+
+/** The narrowest and the widest tile, as width through height. */
+const MIN_ASPECT_RATIO = 0.4;
+const MAX_ASPECT_RATIO = 2.5;
 
 /** A remembered GIF and its message, read again. */
 export interface SeenGifMessage {
@@ -149,6 +154,12 @@ function distinctPictures(messages: SeenGifMessage[]): SeenGifMessage[] {
     });
 }
 
+/** The sender's client wrote the size, so it can be anything. */
+function tileSize({ width, height }: SeenGif): { width: number; height: number } {
+    if (width <= 0 || height <= 0) return { width: 1, height: 1 };
+    return { width, height: clamp(height, width / MAX_ASPECT_RATIO, width / MIN_ASPECT_RATIO) };
+}
+
 interface Props {
     gifs: SeenGifMessages;
     onSelect(gif: SeenGifMessage): void;
@@ -170,7 +181,7 @@ export function ChatGifs({ gifs: { messages, status, reload, loadMore }, onSelec
             >
                 <GifColumns
                     items={messages}
-                    size={({ seen }) => (seen.width && seen.height ? seen : undefined)}
+                    size={({ seen }) => tileSize(seen)}
                     renderTile={(gif) => (
                         <ChatGifTile
                             key={gif.seen.eventId}
@@ -260,7 +271,8 @@ interface TileProps {
 }
 
 function ChatGifTile({ gif, animate, onSelect }: TileProps): JSX.Element {
-    const { roomId, width, height } = gif.seen;
+    const { roomId } = gif.seen;
+    const { width, height } = tileSize(gif.seen);
     const userId = useMatrixClientContext().getSafeUserId();
     const source = useGifSource(gif.event, animate);
     const label = useLabel(gif);
@@ -274,7 +286,7 @@ function ChatGifTile({ gif, animate, onSelect }: TileProps): JSX.Element {
                     type="button"
                     className="mx_GuaGifsTab_tile"
                     aria-label={label}
-                    style={{ aspectRatio: width && height ? `${width} / ${height}` : "1" }}
+                    style={{ aspectRatio: `${width} / ${height}` }}
                     onClick={onSelect}
                     onKeyDown={(event) => {
                         // Only browsers on a Mac do not open the menu for this key themselves.
