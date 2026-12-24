@@ -57,7 +57,7 @@ describe("GIFs seen in a chat", () => {
     const RealIntersectionObserver = window.IntersectionObserver;
     let client: MatrixClient;
     let room: Room;
-    let settings: Record<string, unknown>;
+    let settings: Record<string, any>;
 
     beforeEach(() => {
         localStorage.clear();

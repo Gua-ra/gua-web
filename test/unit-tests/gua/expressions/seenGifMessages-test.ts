@@ -10,9 +10,10 @@ import { KnownMembership } from "matrix-js-sdk/src/types";
 import { type Logger } from "matrix-js-sdk/src/logger";
 import { mkEncryptedMatrixEvent } from "matrix-js-sdk/src/testing";
 
-import { MediaPreviewValue } from "../../../../src/@types/media_preview";
+import { type MediaPreviewConfig, MediaPreviewValue } from "../../../../src/@types/media_preview";
 import { isGifMessage, pictureKeys, readSeenGif } from "../../../../src/gua/expressions/seenGifMessages";
 import { rememberSeenGif, type SeenGif, seenGifs } from "../../../../src/gua/expressions/seenGifs";
+import MediaPreviewConfigController from "../../../../src/settings/controllers/MediaPreviewConfigController";
 import SettingsStore from "../../../../src/settings/SettingsStore";
 
 const ME = "@me:gua.global";
@@ -52,7 +53,7 @@ describe("a remembered GIF", () => {
     let room: Room;
     let server: jest.Mock;
     let log: jest.Mock;
-    let previews: MediaPreviewValue;
+    let previews: MediaPreviewConfig;
 
     beforeEach(() => {
         localStorage.clear();
@@ -69,10 +70,10 @@ describe("a remembered GIF", () => {
         room = new Room(ROOM, client, ME);
         room.updateMyMembership(KnownMembership.Join);
         client.store.storeRoom(room);
-        previews = MediaPreviewValue.On;
+        previews = { ...MediaPreviewConfigController.default };
         const getValue = SettingsStore.getValue;
         jest.spyOn(SettingsStore, "getValue").mockImplementation((setting, ...args) =>
-            setting === "mediaPreviewConfig" ? { media_previews: previews } : getValue(setting, ...args),
+            setting === "mediaPreviewConfig" ? previews : getValue(setting, ...args),
         );
         rememberSeenGif(ME, GIF);
     });
@@ -184,12 +185,12 @@ describe("a remembered GIF", () => {
     });
 
     it("is kept, but neither shown nor asked for, while its room hides media", async () => {
-        previews = MediaPreviewValue.Off;
+        previews.media_previews = MediaPreviewValue.Off;
         expect(await readSeenGif(client, GIF)).toBe("hidden");
         expect(isRemembered()).toBe(true);
         expect(server).not.toHaveBeenCalled();
 
-        previews = MediaPreviewValue.On;
+        previews.media_previews = MediaPreviewValue.On;
         expect(await readSeenGif(client, GIF)).toBeInstanceOf(MatrixEvent);
     });
 
@@ -197,7 +198,7 @@ describe("a remembered GIF", () => {
         [JoinRule.Invite, false],
         [JoinRule.Public, true],
     ])("follows the join rule %s when only private rooms show media", async (joinRule, isHidden) => {
-        previews = MediaPreviewValue.Private;
+        previews.media_previews = MediaPreviewValue.Private;
         jest.spyOn(room, "getJoinRule").mockReturnValue(joinRule);
         expect((await readSeenGif(client, GIF)) === "hidden").toBe(isHidden);
     });
