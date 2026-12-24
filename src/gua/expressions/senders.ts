@@ -20,9 +20,12 @@ import { attachRelation } from "../../components/views/rooms/SendMessageComposer
 import { addReplyToMessageContent } from "../../utils/Reply";
 import { doMaybeLocalRoomAction } from "../../utils/local-room";
 import { BLURHASH_FIELD, createThumbnail } from "../../utils/image-media";
+import { blobIsAnimated } from "../../utils/Image";
 import { type JsonObject, type StickerImage } from "./StickerImage";
 import { stickerContent } from "./stickerContent";
-import { type GifItem, gifForSending } from "./gifs";
+import { type GifItem, type GifProviderDescription, gifForSending, isAllowedGifUrl } from "./gifs";
+
+const MAX_DOWNLOAD_SIZE = 10_000_000;
 
 /** Where a sticker or GIF goes: the composer's thread relation and the event it replies to, if any. */
 export interface ExpressionTarget {
@@ -37,6 +40,9 @@ export interface ExpressionTarget {
 
 export class GifSendError extends Error {}
 
+/** The host or the file is not what the provider may send. */
+export class GifRefusedError extends GifSendError {}
+
 export async function sendSticker(client: MatrixClient, target: ExpressionTarget, image: StickerImage): Promise<void> {
     const content = stickerContent(image, relatesTo(target));
     await send(client, target, EventType.Sticker, content);
@@ -45,6 +51,7 @@ export async function sendSticker(client: MatrixClient, target: ExpressionTarget
 export async function sendGif(
     client: MatrixClient,
     target: ExpressionTarget,
+    provider: GifProviderDescription,
     item: GifItem,
     caption: string,
     fetchFn: typeof fetch = (...args) => fetch(...args),
@@ -52,23 +59,27 @@ export async function sendGif(
     const selection = gifForSending(item);
     if (!selection) throw new GifSendError("The GIF has no rendition to send");
     const [file, still] = await Promise.all([
-        download(fetchFn, selection.file.url),
-        selection.still ? download(fetchFn, selection.still.url).catch(() => undefined) : undefined,
+        download(fetchFn, selection.file.url, provider),
+        selection.still ? downloadStill(fetchFn, selection.still.url, provider) : undefined,
     ]);
+    const mimetype = await gifMimetype(file);
+    const filename = `${selection.body}.${mimetype === "image/gif" ? "gif" : "webp"}`;
+    const text = caption.trim() || selection.body;
+    const credit = item.requiredCredit;
 
     const info: JsonObject = {
         "h": selection.file.height,
         "is_animated": true,
         "org.matrix.msc4230.is_animated": true,
-        "mimetype": "image/webp",
+        mimetype,
         "size": file.size,
         "w": selection.file.width,
     };
     const content: JsonObject = {
         msgtype: MsgType.Image,
-        body: caption.trim() || selection.body,
-        // With a caption the body is the caption and the file keeps the GIF's title.
-        ...(caption.trim() && { filename: `${selection.body}.webp` }),
+        body: credit ? `${text} (${credit.credit}, ${credit.licence})` : text,
+        // Clients show the body only when there is a file name too. The file keeps the GIF's title.
+        ...((caption.trim() || credit) && { filename }),
         info,
     };
 
@@ -87,11 +98,7 @@ export async function sendGif(
         };
     }
 
-    const uploaded = await uploadFile(
-        client,
-        target.roomId,
-        new File([file], `${selection.body}.webp`, { type: "image/webp" }),
-    );
+    const uploaded = await uploadFile(client, target.roomId, new File([file], filename, { type: mimetype }));
     if (uploaded.file) content.file = uploaded.file;
     else content.url = uploaded.url;
 
@@ -129,10 +136,49 @@ async function send(
     if (target.replyToEvent) target.endReply?.();
 }
 
-async function download(fetchFn: typeof fetch, url: string): Promise<Blob> {
-    const response = await fetchFn(url);
-    if (!response.ok) throw new GifSendError(`The GIF host answered ${response.status}`);
-    return response.blob();
+async function download(fetchFn: typeof fetch, url: string, provider: GifProviderDescription): Promise<Blob> {
+    if (!isAllowedGifUrl(url, provider)) throw new GifRefusedError("The GIF is not on a host of its provider");
+    // A page cannot see where a redirect leads before it is followed, so none is followed.
+    const response = await fetchFn(url, { credentials: "omit", redirect: "error" });
+    if (!response.ok || !response.body) throw new GifSendError(`The GIF host answered ${response.status}`);
+
+    const reader = response.body.getReader();
+    const chunks: BlobPart[] = [];
+    let size = 0;
+    for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+        size += chunk.value.length;
+        if (size > MAX_DOWNLOAD_SIZE) {
+            await reader.cancel();
+            throw new GifRefusedError(`The GIF is larger than ${MAX_DOWNLOAD_SIZE} bytes`);
+        }
+        chunks.push(chunk.value);
+    }
+    return new Blob(chunks);
+}
+
+/** The still is only the thumbnail, so the GIF goes without one that cannot be fetched. */
+async function downloadStill(
+    fetchFn: typeof fetch,
+    url: string,
+    provider: GifProviderDescription,
+): Promise<Blob | undefined> {
+    let still: Blob;
+    try {
+        still = await download(fetchFn, url, provider);
+    } catch (error) {
+        if (error instanceof GifRefusedError) throw error;
+        return undefined;
+    }
+    const [first, second, third] = new Uint8Array(await still.slice(0, 3).arrayBuffer());
+    if (first !== 0xff || second !== 0xd8 || third !== 0xff) throw new GifRefusedError("The still is not a JPEG");
+    return new Blob([still], { type: "image/jpeg" });
+}
+
+/** Read from the file itself, because the host may call it anything. */
+async function gifMimetype(file: Blob): Promise<string> {
+    if (await blobIsAnimated("image/webp", file)) return "image/webp";
+    if (/^GIF8[79]a$/.test(await file.slice(0, 6).text())) return "image/gif";
+    throw new GifRefusedError("The file is neither an animated WebP nor a GIF");
 }
 
 /** The GIF still goes without a blurhash when the browser cannot decode it. */

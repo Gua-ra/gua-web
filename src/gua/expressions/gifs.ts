@@ -32,6 +32,8 @@ export interface GifItem {
     id: string;
     title: string;
     renditions: Partial<Record<GifSize, GifRendition>>;
+    /** Shown in the preview and added to the message, for an item whose licence asks for it. */
+    requiredCredit?: { credit: string; licence: string };
 }
 
 export interface GifPage {
@@ -120,7 +122,17 @@ export function parseGifItem(json: unknown, provider: GifProviderDescription): G
         const animated = parseFile(formats?.webp, provider);
         if (animated) renditions[size] = { animated, still: parseFile(formats?.jpg, provider) };
     }
-    return { id: slug, title: stringField(json, "title") ?? "", renditions };
+    const item: GifItem = { id: slug, title: stringField(json, "title") ?? "", renditions };
+
+    const source = isJsonObject(json.source) ? json.source : undefined;
+    if (source?.attribution_required === true) {
+        const credit = stringField(source, "credit")?.trim();
+        const licence = stringField(source, "licence")?.trim();
+        // It may not be shown without them.
+        if (!credit || !licence) return undefined;
+        item.requiredCredit = { credit, licence };
+    }
+    return item;
 }
 
 export function parseGifPage(root: unknown, requestedPage: number, provider: GifProviderDescription): GifPage {

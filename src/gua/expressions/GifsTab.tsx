@@ -150,7 +150,7 @@ export function GifsTab({ target, onFinished, provider = gifProvider() }: Props)
                 onToggleFavourite={() => toggleFavourite(preview)}
                 onBack={() => setPreview(undefined)}
                 onSend={async (caption) => {
-                    await sendGif(client, target, preview, caption);
+                    await sendGif(client, target, provider.description, preview, caption);
                     recents.push(preview.id);
                     onFinished();
                 }}

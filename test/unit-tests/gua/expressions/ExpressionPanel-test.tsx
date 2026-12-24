@@ -221,7 +221,13 @@ describe("ExpressionPanel", () => {
             fireEvent.change(screen.getByPlaceholderText("Add a caption"), { target: { value: "oi" } });
             fireEvent.click(screen.getByRole("button", { name: "Send" }));
             await waitFor(() => expect(onFinished).toHaveBeenCalled());
-            expect(sendGif).toHaveBeenCalledWith(client, { roomId: room.roomId }, gif("trending"), "oi");
+            expect(sendGif).toHaveBeenCalledWith(
+                client,
+                { roomId: room.roomId },
+                KLIPY_DESCRIPTION,
+                gif("trending"),
+                "oi",
+            );
             expect(JSON.parse(localStorage.getItem(`mx_gua_recent_gifs_${ME}`)!)).toEqual(["trending"]);
         });
 
