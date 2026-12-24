@@ -304,4 +304,29 @@ describe("<MImageBody/>", () => {
 
         expect(container.querySelector(".mx_MImageBody_banner")).toHaveTextContent("...alt for a test image");
     });
+
+    it("should describe a GIF by its name without the extension", async () => {
+        const event = new MatrixEvent({
+            room_id: "!room:server",
+            sender: senderUserId,
+            type: EventType.RoomMessage,
+            content: {
+                msgtype: "m.image",
+                body: "Happy Birthday.gif",
+                info: { w: 40, h: 50, mimetype: "image/gif" },
+                url: "mxc://server/image",
+            },
+        });
+        const origFn = SettingsStore.getValue;
+        jest.spyOn(SettingsStore, "getValue").mockImplementation((setting, ...args) =>
+            setting === "autoplayGifs" ? true : origFn(setting, ...args),
+        );
+
+        render(
+            <MImageBody {...props} mxEvent={event} mediaEventHelper={new MediaEventHelper(event)} />,
+            withClientContextRenderOptions(cli),
+        );
+
+        expect(await screen.findByRole("img", { name: "Happy Birthday" })).toBeInTheDocument();
+    });
 });

@@ -71,5 +71,19 @@ describe("MessageEventPreview", () => {
             });
             expect(preview.getTextFor(event)).toBe(`${userId}: test new content body`);
         });
+
+        it("should leave the extension out of the name of a GIF", () => {
+            const event = mkEvent({
+                event: true,
+                content: {
+                    msgtype: "m.image",
+                    body: "Happy Birthday.webp",
+                    info: { "org.matrix.msc4230.is_animated": true },
+                },
+                user: userId,
+                type: "m.room.message",
+            });
+            expect(preview.getTextFor(event)).toBe(`${userId}: Happy Birthday`);
+        });
     });
 });

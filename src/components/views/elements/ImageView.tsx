@@ -31,6 +31,7 @@ import { getKeyBindingsManager } from "../../../KeyBindingsManager";
 import { presentableTextForFile } from "../../../utils/FileUtils";
 import AccessibleButton from "./AccessibleButton";
 import { useDownloadMedia } from "../../../hooks/useDownloadMedia.ts";
+import { messageBodyText } from "../../../gua/expressions/animatedImage";
 
 // Max scale to keep gaps around the image
 const MAX_SCALE = 0.95;
@@ -586,7 +587,9 @@ export default class ImageView extends React.Component<IProps, IState> {
                     <img
                         src={this.props.src}
                         style={style}
-                        alt={this.props.name}
+                        alt={
+                            (this.props.mxEvent && messageBodyText(this.props.mxEvent.getContent())) || this.props.name
+                        }
                         ref={this.image}
                         className={`mx_ImageView_image ${transitionClassName}`}
                         draggable={true}

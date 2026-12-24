@@ -13,7 +13,6 @@ import {
     type MatrixEvent,
     MatrixHttpApi,
     Method,
-    MsgType,
     type Room,
     TypedEventEmitter,
 } from "matrix-js-sdk/src/matrix";
@@ -22,6 +21,7 @@ import { KnownMembership } from "matrix-js-sdk/src/types";
 import { MediaPreviewValue } from "../../@types/media_preview";
 import { PRIVATE_JOIN_RULES } from "../../hooks/useMediaVisible";
 import SettingsStore from "../../settings/SettingsStore";
+import { isAnimatedImage } from "./animatedImage";
 import { forgetSeenGifs, type SeenGif } from "./seenGifs";
 
 /** Why a remembered GIF is not shown now. Only one that is `gone` is forgotten. */
@@ -30,13 +30,8 @@ type NotShown = "gone" | "hidden" | "unreachable";
 /** An animated image, but not a sticker. */
 export function isGifMessage(event: MatrixEvent): boolean {
     if (event.isRedacted() || event.getType() !== EventType.RoomMessage) return false;
-    const { msgtype, url, file, info } = event.getContent();
-    if (msgtype !== MsgType.Image || typeof (url || file?.url) !== "string") return false;
-    return (
-        info?.is_animated === true ||
-        info?.["org.matrix.msc4230.is_animated"] === true ||
-        info?.mimetype === "image/gif"
-    );
+    const content = event.getContent();
+    return isAnimatedImage(content) && typeof (content.url || content.file?.url) === "string";
 }
 
 /**

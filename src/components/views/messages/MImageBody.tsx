@@ -36,6 +36,7 @@ import { DecryptError, DownloadError } from "../../../utils/DecryptFile";
 import { HiddenMediaPlaceholder } from "./HiddenMediaPlaceholder";
 import { useMediaVisible } from "../../../hooks/useMediaVisible";
 import { useRememberSeenGif } from "../../../gua/expressions/useRememberSeenGif";
+import { messageBodyText } from "../../../gua/expressions/animatedImage";
 
 enum Placeholder {
     NoImage,
@@ -450,7 +451,7 @@ export class MImageBodyInner extends React.Component<IProps, IState> {
                             style={{ display: "none" }}
                             src={thumbUrl}
                             ref={this.image}
-                            alt={content.body}
+                            alt={messageBodyText(content)}
                             onError={this.onImageError}
                             onLoad={this.onImageLoad}
                         />
@@ -503,7 +504,7 @@ export class MImageBodyInner extends React.Component<IProps, IState> {
                     className="mx_MImageBody_thumbnail"
                     src={url}
                     ref={this.image}
-                    alt={content.body}
+                    alt={messageBodyText(content)}
                     onError={this.onImageError}
                     onLoad={this.onImageLoad}
                     onMouseEnter={this.onImageEnter}

@@ -14,6 +14,7 @@ import { _t, sanitizeForTranslation } from "../../../languageHandler";
 import { getSenderName, isSelf, shouldPrefixMessagesIn } from "./utils";
 import { getHtmlText } from "../../../HtmlUtils";
 import { stripHTMLReply, stripPlainReply } from "../../../utils/Reply";
+import { messageBodyText } from "../../../gua/expressions/animatedImage";
 
 export class MessageEventPreview implements IPreview {
     public getTextFor(event: MatrixEvent, tagId?: TagID, isThread?: boolean): string | null {
@@ -26,7 +27,7 @@ export class MessageEventPreview implements IPreview {
 
         if (!eventContent?.["body"]) return null; // invalid for our purposes
 
-        let body = eventContent["body"].trim();
+        let body = messageBodyText(eventContent).trim();
         if (!body) return null; // invalid event, no preview
         // A msgtype is actually required in the spec but the app is a bit softer on this requirement
         const msgtype = eventContent["msgtype"] ?? MsgType.Text;
