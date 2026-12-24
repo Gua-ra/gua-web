@@ -7,7 +7,7 @@ Please see LICENSE files in the repository root for full details.
 
 import React from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "jest-matrix-react";
-import { type MatrixClient, MatrixEvent, Room } from "matrix-js-sdk/src/matrix";
+import { type MatrixClient, MatrixEvent, Room, RoomEvent } from "matrix-js-sdk/src/matrix";
 import { KnownMembership } from "matrix-js-sdk/src/types";
 import { logger } from "matrix-js-sdk/src/logger";
 import { mocked } from "jest-mock";
@@ -238,6 +238,29 @@ describe("From your chats", () => {
         expect(tiles()).toEqual([]);
         expect(seenGifs(ME).gifs).toEqual([]);
     });
+
+    it.each([true, false])(
+        "drops a GIF deleted while the section is open, loaded in its chat: %s",
+        async (isLoaded) => {
+            const pets = rooms.get("Pets")!;
+            const event = await see("Pets", "cat", {}, isLoaded);
+            server.mockResolvedValue({
+                ok: true,
+                headers: new Headers({ "Content-Type": "application/json" }),
+                json: async () => event.event,
+            });
+            client.getEventMapper = () => (json) => new MatrixEvent(json);
+            await see("Work", "party");
+            await open();
+            expect(pictures()).toEqual(["party", "cat"]);
+
+            const redaction = new MatrixEvent({ type: "m.room.redaction", room_id: pets.roomId, redacts: "$cat" });
+            if (isLoaded) event.makeRedacted(redaction, pets);
+            act(() => void client.emit(RoomEvent.Redaction, redaction, pets));
+            expect(pictures()).toEqual(["party"]);
+            expect(seenGifs(ME).gifs.map(({ eventId }) => eventId)).toEqual(["$party"]);
+        },
+    );
 
     it("gives way to a search with the provider, and is back once that is cleared", async () => {
         await see("Pets", "cat");

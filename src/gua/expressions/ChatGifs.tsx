@@ -6,7 +6,7 @@ Please see LICENSE files in the repository root for full details.
 */
 
 import React, { type JSX, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MatrixEvent } from "matrix-js-sdk/src/matrix";
+import { MatrixEvent, RoomEvent } from "matrix-js-sdk/src/matrix";
 import { Button, ContextMenu, IconButton, InlineSpinner, Menu, MenuItem, MenuTitle } from "@vector-im/compound-web";
 import ArrowLeftIcon from "@vector-im/compound-design-tokens/assets/web/icons/arrow-left";
 import DeleteIcon from "@vector-im/compound-design-tokens/assets/web/icons/delete";
@@ -19,12 +19,14 @@ import Modal from "../../Modal";
 import { IS_MAC } from "../../Keyboard";
 import QuestionDialog from "../../components/views/dialogs/QuestionDialog";
 import { useMatrixClientContext } from "../../contexts/MatrixClientContext";
+import { useTypedEventEmitter } from "../../hooks/useEventEmitter";
 import { MediaEventHelper } from "../../utils/MediaEventHelper";
 import { GifColumns, isNearEnd } from "./GifColumns";
 import { useShouldAnimate } from "./media";
 import { isGifMessage, pictureKeys, readSeenGif } from "./seenGifMessages";
 import {
     clearSeenGifs,
+    forgetSeenGifs,
     hideChatGifs,
     markSeenGifSent,
     type SeenGif,
@@ -102,6 +104,15 @@ export function useSeenGifMessages(isOpen: boolean): SeenGifMessages {
             setList(CLOSED);
         };
     }, [isOpen, reload]);
+
+    // A message that was fetched on its own does not change when it is deleted in its chat.
+    useTypedEventEmitter(isOpen ? client : undefined, RoomEvent.Redaction, (redaction: MatrixEvent) => {
+        const deletedId = redaction.getAssociatedId();
+        forgetSeenGifs(
+            userId,
+            gifs.filter(({ eventId }) => eventId === deletedId),
+        );
+    });
 
     // Hiding a chat or clearing the section takes its GIFs out of the open grid too.
     const { read, messages, waiting } = useMemo(() => {
