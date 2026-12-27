@@ -5,14 +5,15 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
-import React from "react";
+import React, { type JSX } from "react";
 import { act, fireEvent, render, screen, waitFor } from "jest-matrix-react";
 import { type MatrixClient, MatrixEvent, Room } from "matrix-js-sdk/src/matrix";
 import { mocked } from "jest-mock";
 
 import MatrixClientContext from "../../../../src/contexts/MatrixClientContext";
 import { ExpressionPanel } from "../../../../src/gua/expressions/ExpressionPanel";
-import { type GifItem, type GifProvider } from "../../../../src/gua/expressions/klipy";
+import { type GifItem, type GifProvider, type GifProviderDescription } from "../../../../src/gua/expressions/gifs";
+import { KLIPY_DESCRIPTION } from "../../../../src/gua/expressions/klipy";
 import { sendGif } from "../../../../src/gua/expressions/senders";
 import { stubClient } from "../../../test-utils";
 
@@ -35,7 +36,7 @@ function gif(id: string): GifItem {
 
 function provider(overrides: Partial<GifProvider> = {}): GifProvider {
     return {
-        isAvailable: true,
+        description: KLIPY_DESCRIPTION,
         search: jest.fn(async (query: string) => ({ items: [gif(`search-${query}`)], page: 1, hasNext: false })),
         trending: jest.fn(async () => ({ items: [gif("trending")], page: 1, hasNext: false })),
         items: jest.fn(async (ids: string[]) => ids.map(gif)),
@@ -58,8 +59,12 @@ describe("ExpressionPanel", () => {
         onCreateSticker = jest.fn();
     });
 
-    function renderPanel(gifProvider: GifProvider = provider()): ReturnType<typeof render> {
-        return render(
+    function renderPanel(...gifProviders: GifProvider[]): ReturnType<typeof render> {
+        return render(panel(gifProviders));
+    }
+
+    function panel(gifProviders: GifProvider[]): JSX.Element {
+        return (
             <MatrixClientContext.Provider value={client}>
                 <ExpressionPanel
                     room={room}
@@ -67,19 +72,19 @@ describe("ExpressionPanel", () => {
                     addEmoji={jest.fn()}
                     onFinished={onFinished}
                     onCreateSticker={onCreateSticker}
-                    gifProvider={gifProvider}
+                    gifProviders={gifProviders}
                 />
-            </MatrixClientContext.Provider>,
+            </MatrixClientContext.Provider>
         );
     }
 
     it("opens on Stickers first, then on the last tab used", async () => {
-        const { unmount } = renderPanel();
+        const { unmount } = renderPanel(provider());
         expect(screen.getByRole("tab", { name: "Stickers" })).toHaveAttribute("aria-selected", "true");
         fireEvent.click(screen.getByRole("tab", { name: "GIF" }));
         await screen.findByRole("button", { name: "GIF, GIF trending" });
         unmount();
-        renderPanel();
+        renderPanel(provider());
         expect(screen.getByRole("tab", { name: "GIF" })).toHaveAttribute("aria-selected", "true");
         await screen.findByRole("button", { name: "GIF, GIF trending" });
     });
@@ -145,40 +150,23 @@ describe("ExpressionPanel", () => {
     describe("GIF tab", () => {
         beforeEach(() => localStorage.setItem("mx_gua_expressions_last_tab", "gif"));
 
-        it("has no GIF tab and asks the provider nothing when it is unavailable", () => {
-            const gifs = provider({ isAvailable: false });
-            renderPanel(gifs);
+        it("has no GIF tab without a provider", () => {
+            renderPanel();
             expect(screen.queryByRole("tab", { name: "GIF" })).toBeNull();
             expect(screen.getByRole("tab", { name: "Stickers" })).toHaveAttribute("aria-selected", "true");
-            expect(gifs.trending).not.toHaveBeenCalled();
-            expect(gifs.search).not.toHaveBeenCalled();
-            expect(gifs.items).not.toHaveBeenCalled();
         });
 
         it("starts on Trending", async () => {
-            renderPanel();
+            renderPanel(provider());
             expect(await screen.findByRole("button", { name: "GIF, GIF trending" })).toBeInTheDocument();
             expect(screen.getByRole("button", { name: "Trending" })).toHaveAttribute("aria-pressed", "true");
         });
 
-        it("returns to stickers when the provider becomes unavailable", async () => {
-            const gifs = provider();
-            const panel = renderPanel(gifs);
+        it("returns to stickers when the provider goes away", async () => {
+            const { rerender } = renderPanel(provider());
             await screen.findByRole("button", { name: "GIF, GIF trending" });
 
-            Object.defineProperty(gifs, "isAvailable", { value: false });
-            panel.rerender(
-                <MatrixClientContext.Provider value={client}>
-                    <ExpressionPanel
-                        room={room}
-                        target={{ roomId: room.roomId }}
-                        addEmoji={jest.fn()}
-                        onFinished={onFinished}
-                        onCreateSticker={onCreateSticker}
-                        gifProvider={gifs}
-                    />
-                </MatrixClientContext.Provider>,
-            );
+            rerender(panel([]));
 
             expect(screen.queryByRole("tab", { name: "GIF" })).toBeNull();
             expect(screen.getByRole("tab", { name: "Stickers" })).toHaveAttribute("aria-selected", "true");
@@ -214,17 +202,23 @@ describe("ExpressionPanel", () => {
 
         it("previews a GIF and sends it with its caption", async () => {
             mocked(sendGif).mockResolvedValue();
-            renderPanel();
+            renderPanel(provider());
             fireEvent.click(await screen.findByRole("button", { name: "GIF, GIF trending" }));
             fireEvent.change(screen.getByPlaceholderText("Add a caption"), { target: { value: "oi" } });
             fireEvent.click(screen.getByRole("button", { name: "Send" }));
             await waitFor(() => expect(onFinished).toHaveBeenCalled());
-            expect(sendGif).toHaveBeenCalledWith(client, { roomId: room.roomId }, gif("trending"), "oi");
+            expect(sendGif).toHaveBeenCalledWith(
+                client,
+                { roomId: room.roomId },
+                KLIPY_DESCRIPTION,
+                gif("trending"),
+                "oi",
+            );
             expect(JSON.parse(localStorage.getItem(`mx_gua_recent_gifs_${ME}`)!)).toEqual(["trending"]);
         });
 
         it("toggles a favourite on right-click", async () => {
-            renderPanel();
+            renderPanel(provider());
             fireEvent.contextMenu(await screen.findByRole("button", { name: "GIF, GIF trending" }));
             await waitFor(() =>
                 expect(client.setAccountData).toHaveBeenCalledWith("global.gua.gifs", {
@@ -232,6 +226,160 @@ describe("ExpressionPanel", () => {
                     v: 1,
                 }),
             );
+        });
+
+        it("shows the credit and licence in the preview when the item requires them", async () => {
+            const credited = { ...gif("credited"), requiredCredit: { credit: "Ana", licence: "CC-BY-4.0" } };
+            const items = [credited, gif("free")];
+            renderPanel(provider({ trending: jest.fn(async () => ({ items, page: 1, hasNext: false })) }));
+            fireEvent.click(await screen.findByRole("button", { name: "GIF, GIF credited" }));
+            expect(screen.getByText("Ana, CC-BY-4.0")).toBeInTheDocument();
+            fireEvent.click(screen.getByRole("button", { name: "Back" }));
+            fireEvent.click(await screen.findByRole("button", { name: "GIF, GIF free" }));
+            expect(screen.queryByText("Ana, CC-BY-4.0")).toBeNull();
+        });
+    });
+
+    describe("GIF sources", () => {
+        const GUA: GifProviderDescription = {
+            id: "gua",
+            name: "Gua",
+            searchPlaceholder: {},
+            attribution: { text: "GIFs by Gua", url: "https://gifs.example.org/about" },
+            allowedHosts: ["gifs.example.org"],
+        };
+
+        /** Its items say which source they are from. */
+        function source(description: GifProviderDescription, overrides: Partial<GifProvider> = {}): GifProvider {
+            const item = (id: string): GifItem => gif(`${description.id}-${id}`);
+            return provider({
+                description,
+                trending: jest.fn(async () => ({ items: [item("trending")], page: 1, hasNext: false })),
+                items: jest.fn(async (ids: string[]) => ids.map(item)),
+                ...overrides,
+            });
+        }
+
+        const press = (name: string): void => {
+            fireEvent.click(screen.getByRole("button", { name }));
+        };
+
+        beforeEach(() => localStorage.setItem("mx_gua_expressions_last_tab", "gif"));
+
+        it("has no switch for one source", async () => {
+            renderPanel(source(GUA));
+            await screen.findByRole("button", { name: "GIF, GIF gua-trending" });
+            expect(screen.queryByRole("group", { name: "GIF source" })).toBeNull();
+        });
+
+        it("starts on the first source and remembers the one chosen", async () => {
+            const [gua, klipy] = [source(GUA), source(KLIPY_DESCRIPTION)];
+            const { unmount } = renderPanel(gua, klipy);
+            await screen.findByRole("button", { name: "GIF, GIF gua-trending" });
+            expect(screen.getByRole("group", { name: "GIF source" })).toBeInTheDocument();
+            expect(screen.getByRole("button", { name: "Gua" })).toHaveAttribute("aria-pressed", "true");
+            expect(screen.getByPlaceholderText("Search GIFs")).toBeInTheDocument();
+            expect(screen.getByRole("link", { name: "GIFs by Gua" })).toHaveAttribute(
+                "href",
+                "https://gifs.example.org/about",
+            );
+            expect(klipy.trending).not.toHaveBeenCalled();
+
+            press("KLIPY");
+            await screen.findByRole("button", { name: "GIF, GIF klipy-trending" });
+            expect(screen.queryByRole("button", { name: "GIF, GIF gua-trending" })).toBeNull();
+            expect(screen.getByRole("button", { name: "KLIPY" })).toHaveAttribute("aria-pressed", "true");
+            expect(screen.getByPlaceholderText("Search KLIPY")).toBeInTheDocument();
+            expect(screen.queryByRole("link", { name: "GIFs by Gua" })).toBeNull();
+
+            unmount();
+            const again = renderPanel(gua, klipy);
+            await screen.findByRole("button", { name: "GIF, GIF klipy-trending" });
+            again.unmount();
+            // The one remembered is gone.
+            renderPanel(gua);
+            await screen.findByRole("button", { name: "GIF, GIF gua-trending" });
+        });
+
+        it("asks no other source when one fails", async () => {
+            const gua = source(GUA, { trending: jest.fn().mockRejectedValue(new Error("offline")) });
+            const klipy = source(KLIPY_DESCRIPTION);
+            renderPanel(gua, klipy);
+            await screen.findByText("Couldn't load GIFs");
+            press("Try again");
+            await waitFor(() => expect(gua.trending).toHaveBeenCalledTimes(2));
+            await screen.findByText("Couldn't load GIFs");
+            for (const ask of [klipy.trending, klipy.search, klipy.items]) expect(ask).not.toHaveBeenCalled();
+        });
+
+        it("shows the recents and favourites of the open source", async () => {
+            localStorage.setItem(`mx_gua_recent_gifs_${ME}`, JSON.stringify(["old"]));
+            localStorage.setItem(`mx_gua_recent_gifs_gua_${ME}`, JSON.stringify(["new"]));
+            const favourites = [
+                { id: "1", p: "gua" },
+                { id: "2", p: "klipy" },
+                { id: "3", p: "future" },
+            ];
+            mocked(client.getAccountData).mockImplementation((type) =>
+                type === "global.gua.gifs" ? new MatrixEvent({ type, content: { v: 1, favourites } }) : undefined,
+            );
+            renderPanel(source(GUA), source(KLIPY_DESCRIPTION));
+            press("Recent");
+            await screen.findByRole("button", { name: "GIF, GIF gua-new" });
+            press("Favourites");
+            await screen.findByRole("button", { name: "GIF, GIF gua-1" });
+            expect(screen.queryAllByRole("button", { name: /^GIF, / })).toHaveLength(1);
+
+            press("KLIPY");
+            await screen.findByRole("button", { name: "GIF, GIF klipy-trending" });
+            press("Recent");
+            await screen.findByRole("button", { name: "GIF, GIF klipy-old" });
+            press("Favourites");
+            await screen.findByRole("button", { name: "GIF, GIF klipy-2" });
+            expect(screen.queryAllByRole("button", { name: /^GIF, / })).toHaveLength(1);
+        });
+
+        it("has a button for each category", async () => {
+            const categories = [
+                { id: "greetings", title: "Greetings", cover: gif("cover") },
+                { id: "laughing", title: "Laughing", cover: gif("cover") },
+            ];
+            const gua = source(GUA, {
+                categories: jest.fn(async () => categories),
+                category: jest.fn(async (id: string) => ({ items: [gif(id)], page: 1, hasNext: false })),
+            });
+            renderPanel(gua);
+            fireEvent.click(await screen.findByRole("button", { name: "Laughing" }));
+            await screen.findByRole("button", { name: "GIF, GIF laughing" });
+            expect(gua.category).toHaveBeenCalledWith("laughing", 1, expect.any(AbortSignal));
+            expect(screen.getByRole("button", { name: "Laughing" })).toHaveAttribute("aria-pressed", "true");
+            expect(screen.getByRole("button", { name: "Greetings" })).toHaveAttribute("aria-pressed", "false");
+            expect(screen.getByRole("button", { name: "Trending" })).toHaveAttribute("aria-pressed", "false");
+        });
+
+        it("still has its other sections when the categories cannot be loaded", async () => {
+            renderPanel(source(GUA, { categories: jest.fn().mockRejectedValue(new Error("offline")) }));
+            await screen.findByRole("button", { name: "GIF, GIF gua-trending" });
+        });
+
+        it("asks for categories that could not be loaded again once the provider answers", async () => {
+            const categories = jest
+                .fn()
+                .mockRejectedValueOnce(new Error("offline"))
+                .mockResolvedValue([{ id: "greetings", title: "Greetings", cover: gif("cover") }]);
+            const trending = jest
+                .fn()
+                .mockRejectedValueOnce(new Error("offline"))
+                .mockResolvedValue({ items: [gif("trending")], page: 1, hasNext: false });
+            renderPanel(source(GUA, { categories, trending }));
+            await screen.findByText("Couldn't load GIFs");
+            expect(screen.queryByRole("button", { name: "Greetings" })).not.toBeInTheDocument();
+
+            press("Recent");
+            await screen.findByRole("button", { name: "Greetings" });
+            press("Trending");
+            await screen.findByRole("button", { name: "GIF, GIF trending" });
+            expect(categories).toHaveBeenCalledTimes(2);
         });
     });
 });

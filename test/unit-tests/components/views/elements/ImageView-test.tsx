@@ -79,6 +79,33 @@ describe("<ImageView />", () => {
         expect(fetchMock).toHaveFetched("http://this.is.a.url/test.dummy/fromEvent.png");
     });
 
+    it("should keep the extension of a GIF in the title but not in its description", () => {
+        stubClient();
+        const event = new MatrixEvent({
+            event_id: "$eventId",
+            type: "m.room.message",
+            origin_server_ts: 1,
+            content: {
+                msgtype: "m.image",
+                body: "Happy Birthday.gif",
+                info: { mimetype: "image/gif" },
+                url: "mxc://server/image",
+            },
+        });
+
+        const { getByRole, getByText } = render(
+            <ImageView
+                src="https://example.com/image.gif"
+                name="Happy Birthday.gif"
+                onFinished={jest.fn()}
+                mxEvent={event}
+            />,
+        );
+
+        expect(getByRole("img", { name: "Happy Birthday" })).toBeInTheDocument();
+        expect(getByText("Happy Birthday.gif")).toBeInTheDocument();
+    });
+
     it("should start download on Ctrl+S", async () => {
         fetchMock.get("https://example.com/image.png", "TESTFILE");
 

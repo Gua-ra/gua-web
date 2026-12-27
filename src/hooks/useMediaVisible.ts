@@ -15,7 +15,7 @@ import { useMatrixClientContext } from "../contexts/MatrixClientContext";
 import { MediaPreviewValue } from "../@types/media_preview";
 import { useRoomState } from "./useRoomState";
 
-const PRIVATE_JOIN_RULES: JoinRule[] = [JoinRule.Invite, JoinRule.Knock, JoinRule.Restricted];
+export const PRIVATE_JOIN_RULES: JoinRule[] = [JoinRule.Invite, JoinRule.Knock, JoinRule.Restricted];
 
 /**
  * Should the media event be visible in the client, or hidden.

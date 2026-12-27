@@ -6,6 +6,8 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only OR LicenseRef-Element-Com
 Please see LICENSE files in the repository root for full details.
 */
 
+import fs from "fs";
+import path from "path";
 import { mocked } from "jest-mock";
 import {
     type ISendEventResponse,
@@ -119,6 +121,22 @@ describe("ContentMessages", () => {
                     msgtype: "m.image",
                 }),
             );
+        });
+
+        it.each([
+            ["an animated WebP", "animated-logo.webp", "image/webp", true],
+            ["an animated GIF", "animated-logo.gif", "image/gif", true],
+            ["a still WebP", "static-logo.webp", "image/webp", false],
+        ])("should say in the info of %s whether it is animated", async (_, name, type, animated) => {
+            mocked(client.uploadContent).mockResolvedValue({ content_uri: "mxc://server/file" });
+            const file = new File([fs.readFileSync(path.resolve(__dirname, "images", name))], name, { type });
+            await contentMessages.sendContentToRoom(file, roomId, undefined, client, undefined);
+
+            const { info } = mocked(client.sendMessage).mock.lastCall![2] as unknown as { info: ImageInfo };
+            expect(info["org.matrix.msc4230.is_animated"]).toBe(animated);
+            // A still picture goes without the field, not with false.
+            expect("is_animated" in info).toBe(animated);
+            expect(info.is_animated).toBe(animated || undefined);
         });
 
         it("should fall back to m.file for invalid image files", async () => {

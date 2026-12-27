@@ -21,7 +21,8 @@ import {
 } from "../../../../src/gua/expressions/stickerLibrary";
 import { decodeStickerPack } from "../../../../src/gua/expressions/stickerPacks";
 import { favouriteGif, unfavouriteGif } from "../../../../src/gua/expressions/gifLibrary";
-import { gifForSending, parseKlipyItem } from "../../../../src/gua/expressions/klipy";
+import { gifForSending, parseGifItem } from "../../../../src/gua/expressions/gifs";
+import { KLIPY_DESCRIPTION } from "../../../../src/gua/expressions/klipy";
 import { sendSticker } from "../../../../src/gua/expressions/senders";
 
 const SHARED_INFO = { h: 256, mimetype: "image/png", size: 120034, w: 256 };
@@ -208,7 +209,7 @@ describe("shared sticker fixtures", () => {
         it.each(fixtures.gifRendition.map((testCase) => [testCase.name, testCase] as const))(
             "%s",
             (_name, { item, expected }) => {
-                const parsed = parseKlipyItem(item);
+                const parsed = parseGifItem(item, KLIPY_DESCRIPTION);
                 const selection = parsed && gifForSending(parsed);
                 expect(
                     selection

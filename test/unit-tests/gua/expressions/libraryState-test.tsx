@@ -12,7 +12,12 @@ import { mocked } from "jest-mock";
 
 import MatrixClientContext from "../../../../src/contexts/MatrixClientContext";
 import { AccountDataDocument, useAccountDataDocument } from "../../../../src/gua/expressions/accountDataDocument";
-import { pushRecent, pushRecentSticker, useRecentStickers } from "../../../../src/gua/expressions/recents";
+import {
+    pushRecent,
+    pushRecentSticker,
+    useRecentGifs,
+    useRecentStickers,
+} from "../../../../src/gua/expressions/recents";
 import { getMockClientWithEventEmitter, mockClientMethodsUser } from "../../../test-utils";
 
 const TYPE = "global.gua.stickers";
@@ -96,5 +101,26 @@ describe("recents", () => {
         act(() => result.current.remove({ url: "mxc://gua.global/cat" }));
         expect(result.current.items).toEqual([{ url: "mxc://gua.global/dog" }]);
         expect(localStorage.getItem("mx_gua_recent_stickers_@other:gua.global")).toBeNull();
+    });
+
+    it("keeps 30 GIFs of each provider", () => {
+        const klipy = renderHook(() => useRecentGifs("@me:gua.global", "klipy")).result;
+        const gua = renderHook(() => useRecentGifs("@me:gua.global", "gua")).result;
+        act(() => klipy.current.push("k"));
+        act(() => {
+            for (let i = 0; i < 31; i++) gua.current.push(`g${i}`);
+        });
+        expect(klipy.current.items).toEqual(["k"]);
+        expect(gua.current.items).toHaveLength(30);
+        expect(gua.current.items[0]).toBe("g30");
+    });
+
+    it("counts GIFs saved before there were other providers as KLIPY's", () => {
+        localStorage.setItem("mx_gua_recent_gifs_@me:gua.global", JSON.stringify(["old-2", "old-1"]));
+        const klipy = renderHook(() => useRecentGifs("@me:gua.global", "klipy")).result;
+        const gua = renderHook(() => useRecentGifs("@me:gua.global", "gua")).result;
+        expect(gua.current.items).toEqual([]);
+        act(() => klipy.current.push("new"));
+        expect(klipy.current.items).toEqual(["new", "old-2", "old-1"]);
     });
 });

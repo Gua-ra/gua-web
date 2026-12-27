@@ -16,17 +16,18 @@ import { TimelineRenderingType } from "../../../../src/contexts/RoomContext";
 import defaultDispatcher from "../../../../src/dispatcher/dispatcher";
 import SettingsStore from "../../../../src/settings/SettingsStore";
 import { ExpressionButton } from "../../../../src/gua/expressions/ExpressionButton";
-import { type GifProvider } from "../../../../src/gua/expressions/klipy";
+import { useGifProviders } from "../../../../src/gua/expressions/gifProviders";
+import { type GifProvider } from "../../../../src/gua/expressions/gifs";
 import { getRoomContext, stubClient } from "../../../test-utils";
 
-function provider(isAvailable: boolean): GifProvider {
-    return {
-        isAvailable,
-        search: jest.fn(async () => ({ items: [], page: 1, hasNext: false })),
-        trending: jest.fn(async () => ({ items: [], page: 1, hasNext: false })),
-        items: jest.fn(async () => []),
-    };
-}
+jest.mock("../../../../src/gua/expressions/gifProviders", () => ({ useGifProviders: jest.fn(() => []) }));
+
+const gifProvider: GifProvider = {
+    description: { id: "gua", name: "Gua", searchPlaceholder: {}, allowedHosts: [] },
+    search: jest.fn(async () => ({ items: [], page: 1, hasNext: false })),
+    trending: jest.fn(async () => ({ items: [], page: 1, hasNext: false })),
+    items: jest.fn(async () => []),
+};
 
 describe("ExpressionButton", () => {
     let client: MatrixClient;
@@ -34,36 +35,33 @@ describe("ExpressionButton", () => {
 
     beforeEach(() => {
         localStorage.clear();
+        mocked(useGifProviders).mockReturnValue([]);
         client = stubClient();
         mocked(client.getAccountData).mockReturnValue(undefined);
         room = new Room("!room:gua.global", client, "@userId:matrix.org");
     });
 
-    function renderButton(gifProvider?: GifProvider): void {
+    function renderButton(): void {
         render(
             <MatrixClientContext.Provider value={client}>
-                <ExpressionButton room={room} addEmoji={jest.fn()} gifProvider={gifProvider} />
+                <ExpressionButton room={room} addEmoji={jest.fn()} />
             </MatrixClientContext.Provider>,
         );
     }
 
     it("names GIFs and opens on a panel with a GIF tab while GIFs are available", () => {
-        renderButton(provider(true));
+        mocked(useGifProviders).mockReturnValue([gifProvider]);
+        renderButton();
         fireEvent.click(screen.getByRole("button", { name: "Emoji, stickers and GIFs" }));
         expect(screen.getByRole("tab", { name: "GIF" })).toBeInTheDocument();
     });
 
     it("leaves GIFs out of its name and its panel while GIFs are not available", () => {
-        renderButton(provider(false));
+        renderButton();
         expect(screen.queryByRole("button", { name: "Emoji, stickers and GIFs" })).toBeNull();
         fireEvent.click(screen.getByRole("button", { name: "Emoji and stickers" }));
         expect(screen.getByRole("tab", { name: "Stickers" })).toBeInTheDocument();
         expect(screen.queryByRole("tab", { name: "GIF" })).toBeNull();
-    });
-
-    it("leaves GIFs out with the provider this version bundles", () => {
-        renderButton();
-        expect(screen.getByRole("button", { name: "Emoji and stickers" })).toBeInTheDocument();
     });
 
     describe("a sticker sent as a reply", () => {
@@ -84,12 +82,7 @@ describe("ExpressionButton", () => {
                     <ScopedRoomContextProvider
                         {...getRoomContext(room, { timelineRenderingType: TimelineRenderingType.Thread })}
                     >
-                        <ExpressionButton
-                            room={room}
-                            replyToEvent={replyToEvent}
-                            addEmoji={jest.fn()}
-                            gifProvider={provider(false)}
-                        />
+                        <ExpressionButton room={room} replyToEvent={replyToEvent} addEmoji={jest.fn()} />
                     </ScopedRoomContextProvider>
                 </MatrixClientContext.Provider>
             );

@@ -9,8 +9,9 @@ import { type MatrixClient, MatrixEvent } from "matrix-js-sdk/src/matrix";
 import { mocked } from "jest-mock";
 
 import { uploadFile } from "../../../../src/ContentMessages";
-import { GifSendError, sendGif, sendSticker } from "../../../../src/gua/expressions/senders";
-import { type GifItem } from "../../../../src/gua/expressions/klipy";
+import { GifRefusedError, GifSendError, sendGif, sendSticker } from "../../../../src/gua/expressions/senders";
+import { type GifItem } from "../../../../src/gua/expressions/gifs";
+import { KLIPY_DESCRIPTION } from "../../../../src/gua/expressions/klipy";
 
 jest.mock("../../../../src/ContentMessages", () => ({
     ...jest.requireActual("../../../../src/ContentMessages"),
@@ -32,18 +33,35 @@ const item: GifItem = {
     },
 };
 
-function fetchFn(failing?: string): jest.Mock {
-    return jest.fn(async (url: string) =>
-        url === failing
-            ? { ok: false, status: 404 }
-            : { ok: true, status: 200, blob: async () => new Blob([url], { type: "application/octet-stream" }) },
-    );
+const ANIMATED = 0x02;
+const WEBP = webp(ANIMATED);
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2]);
+
+function webp(flags: number): Uint8Array {
+    return new Uint8Array([...Buffer.from("RIFF    WEBPVP8X    "), flags, 1, 2, 3]);
+}
+
+/** Answers with an animated WebP and a JPEG, apart from the `answers`. */
+function fetchFn(answers: Record<string, number | Uint8Array> = {}): jest.Mock {
+    return jest.fn(async (url: string) => {
+        const answer = answers[url] ?? (url.endsWith(".webp") ? WEBP : JPEG);
+        if (typeof answer === "number") return { ok: false, status: answer };
+        const body = new ReadableStream({
+            start(controller) {
+                controller.enqueue(answer.slice(0, 5));
+                controller.enqueue(answer.slice(5));
+                controller.close();
+            },
+        });
+        return { ok: true, status: 200, body };
+    });
 }
 
 describe("sendGif", () => {
     let client: MatrixClient;
 
     beforeEach(() => {
+        jest.clearAllMocks();
         client = { sendEvent: jest.fn().mockResolvedValue({ event_id: "$sent" }) } as unknown as MatrixClient;
         mocked(uploadFile).mockImplementation(async (_client, _roomId, file) => ({
             url: file instanceof File ? "mxc://gua.global/gif" : "mxc://gua.global/still",
@@ -52,12 +70,13 @@ describe("sendGif", () => {
 
     it("sends the md rendition when hd is over 1.5 MB, with the still as thumbnail", async () => {
         const fetch = fetchFn();
-        await sendGif(client, { roomId: "!room" }, item, "", fetch);
+        await sendGif(client, { roomId: "!room" }, KLIPY_DESCRIPTION, item, "", fetch);
 
         expect(fetch.mock.calls.map(([url]) => url)).toEqual([
             "https://static.klipy.com/md.webp",
             "https://static.klipy.com/md.jpg",
         ]);
+        expect(fetch.mock.calls[0][1]).toEqual({ credentials: "omit", redirect: "error" });
         const [roomId, threadId, type, content] = mocked(client.sendEvent).mock.calls[0] as unknown as [
             string,
             string | null,
@@ -67,30 +86,31 @@ describe("sendGif", () => {
         expect([roomId, threadId, type]).toEqual(["!room", null, "m.room.message"]);
         expect(content).toEqual({
             msgtype: "m.image",
-            body: "Hello",
+            body: "Hello.webp",
             info: {
                 "h": 180,
                 "is_animated": true,
                 "org.matrix.msc4230.is_animated": true,
                 "mimetype": "image/webp",
-                "size": "https://static.klipy.com/md.webp".length,
+                "size": WEBP.length,
                 "w": 320,
                 "thumbnail_info": {
                     h: 180,
                     mimetype: "image/jpeg",
-                    size: "https://static.klipy.com/md.jpg".length,
+                    size: JPEG.length,
                     w: 320,
                 },
                 "thumbnail_url": "mxc://gua.global/still",
             },
             url: "mxc://gua.global/gif",
         });
-        const uploaded = mocked(uploadFile).mock.calls[1][2] as File;
+        const [still, uploaded] = mocked(uploadFile).mock.calls.map(([, , file]) => file as File);
+        expect(still.type).toBe("image/jpeg");
         expect([uploaded.name, uploaded.type]).toEqual(["Hello.webp", "image/webp"]);
     });
 
     it("uses the caption as the body and keeps the title as the file name", async () => {
-        await sendGif(client, { roomId: "!room" }, item, " Bom dia ", fetchFn());
+        await sendGif(client, { roomId: "!room" }, KLIPY_DESCRIPTION, item, " Bom dia ", fetchFn());
         const content = mocked(client.sendEvent).mock.calls[0][3] as unknown as Record<string, unknown>;
         expect(content.body).toBe("Bom dia");
         expect(content.filename).toBe("Hello.webp");
@@ -100,7 +120,7 @@ describe("sendGif", () => {
         mocked(uploadFile).mockImplementation(async (_client, _roomId, file) => ({
             file: { url: file instanceof File ? "mxc://gua.global/gif" : "mxc://gua.global/still" } as never,
         }));
-        await sendGif(client, { roomId: "!room" }, item, "", fetchFn());
+        await sendGif(client, { roomId: "!room" }, KLIPY_DESCRIPTION, item, "", fetchFn());
         const content = mocked(client.sendEvent).mock.calls[0][3] as unknown as Record<string, any>;
         expect(content.file).toEqual({ url: "mxc://gua.global/gif" });
         expect(content.url).toBeUndefined();
@@ -119,9 +139,10 @@ describe("sendGif", () => {
                     "m.in_reply_to": { event_id: "$latest" },
                 },
             },
+            KLIPY_DESCRIPTION,
             item,
             "",
-            fetchFn("https://static.klipy.com/md.jpg"),
+            fetchFn({ "https://static.klipy.com/md.jpg": 404 }),
         );
         const [, threadId, , content] = mocked(client.sendEvent).mock.calls[0] as unknown as [
             string,
@@ -141,9 +162,66 @@ describe("sendGif", () => {
 
     it("fails when the GIF cannot be downloaded", async () => {
         await expect(
-            sendGif(client, { roomId: "!room" }, item, "", fetchFn("https://static.klipy.com/md.webp")),
+            sendGif(
+                client,
+                { roomId: "!room" },
+                KLIPY_DESCRIPTION,
+                item,
+                "",
+                fetchFn({ "https://static.klipy.com/md.webp": 404 }),
+            ),
         ).rejects.toThrow(GifSendError);
         expect(client.sendEvent).not.toHaveBeenCalled();
+    });
+
+    it("sends a real GIF as one", async () => {
+        const gif = new Uint8Array([...Buffer.from("GIF89a"), 1, 2, 3]);
+        await sendGif(
+            client,
+            { roomId: "!room" },
+            KLIPY_DESCRIPTION,
+            item,
+            "Oi",
+            fetchFn({ "https://static.klipy.com/md.webp": gif }),
+        );
+        const content = mocked(client.sendEvent).mock.calls[0][3] as unknown as Record<string, any>;
+        expect(content.info.mimetype).toBe("image/gif");
+        expect(content.filename).toBe("Hello.gif");
+        expect((mocked(uploadFile).mock.calls[1][2] as File).type).toBe("image/gif");
+    });
+
+    it.each([
+        ["a WebP that does not move", "webp", webp(0)],
+        ["a page", "webp", new Uint8Array(Buffer.from("<!DOCTYPE html><html></html>"))],
+        ["an empty file", "webp", new Uint8Array()],
+        ["a still that is not a JPEG", "jpg", webp(0)],
+        ["more than 10 MB", "webp", new Uint8Array([...WEBP, ...new Uint8Array(10_000_000)])],
+    ])("refuses %s", async (_name, extension, bytes) => {
+        const fetch = fetchFn({ [`https://static.klipy.com/md.${extension}`]: bytes });
+        await expect(sendGif(client, { roomId: "!room" }, KLIPY_DESCRIPTION, item, "", fetch)).rejects.toThrow(
+            GifRefusedError,
+        );
+        expect(uploadFile).not.toHaveBeenCalled();
+        expect(client.sendEvent).not.toHaveBeenCalled();
+    });
+
+    it("asks no host that is not the provider's", async () => {
+        const fetch = fetchFn();
+        const provider = { ...KLIPY_DESCRIPTION, allowedHosts: ["gifs.example.org"] };
+        await expect(sendGif(client, { roomId: "!room" }, provider, item, "", fetch)).rejects.toThrow(GifRefusedError);
+        expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it("adds the credit to the text when the item requires it", async () => {
+        const credited = { ...item, requiredCredit: { credit: "Ana", licence: "CC-BY-4.0" } };
+        const send = async (caption: string): Promise<unknown[]> => {
+            await sendGif(client, { roomId: "!room" }, KLIPY_DESCRIPTION, credited, caption, fetchFn());
+            const content = mocked(client.sendEvent).mock.lastCall![3] as unknown as Record<string, unknown>;
+            return [content.body, content.filename];
+        };
+        // With a file name the body is a caption, which is what the other person sees.
+        await expect(send("")).resolves.toEqual(["Hello (Ana, CC-BY-4.0)", "Hello.webp"]);
+        await expect(send("Bom dia")).resolves.toEqual(["Bom dia\nHello (Ana, CC-BY-4.0)", "Hello.webp"]);
     });
 });
 
@@ -167,7 +245,14 @@ describe("ending the reply", () => {
         await sendSticker(client, { roomId: "!room", replyToEvent: reply, endReply }, sticker);
         expect(endReply).toHaveBeenCalledTimes(1);
 
-        await sendGif(client, { roomId: "!room", replyToEvent: reply, endReply }, item, "", fetchFn());
+        await sendGif(
+            client,
+            { roomId: "!room", replyToEvent: reply, endReply },
+            KLIPY_DESCRIPTION,
+            item,
+            "",
+            fetchFn(),
+        );
         expect(endReply).toHaveBeenCalledTimes(2);
     });
 
@@ -199,7 +284,7 @@ describe("showing the sent sticker or GIF", () => {
     it("brings it into view once it went to the client, sent or failed", async () => {
         const showSent = jest.fn();
         await sendSticker(client, { roomId: "!room", showSent }, sticker);
-        await sendGif(client, { roomId: "!room", showSent }, item, "", fetchFn());
+        await sendGif(client, { roomId: "!room", showSent }, KLIPY_DESCRIPTION, item, "", fetchFn());
         expect(showSent).toHaveBeenCalledTimes(2);
 
         mocked(client.sendEvent).mockRejectedValue(new Error("offline"));
@@ -210,7 +295,14 @@ describe("showing the sent sticker or GIF", () => {
     it("leaves the timeline alone when a GIF never reached the client", async () => {
         const showSent = jest.fn();
         await expect(
-            sendGif(client, { roomId: "!room", showSent }, item, "", fetchFn("https://static.klipy.com/md.webp")),
+            sendGif(
+                client,
+                { roomId: "!room", showSent },
+                KLIPY_DESCRIPTION,
+                item,
+                "",
+                fetchFn({ "https://static.klipy.com/md.webp": 404 }),
+            ),
         ).rejects.toThrow(GifSendError);
         expect(showSent).not.toHaveBeenCalled();
     });

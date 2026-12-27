@@ -11,7 +11,7 @@ import classNames from "classnames";
 
 import { _t } from "../../languageHandler";
 import EmojiPicker from "../../components/views/emojipicker/EmojiPicker";
-import { gifProvider as bundledGifProvider, type GifProvider } from "./klipy";
+import { type GifProvider } from "./gifs";
 import { type ExpressionTarget } from "./senders";
 import { StickersTab } from "./StickersTab";
 import { GifsTab } from "./GifsTab";
@@ -56,13 +56,13 @@ interface Props {
     addEmoji(unicode: string): boolean;
     onFinished(): void;
     onCreateSticker(): void;
-    gifProvider?: GifProvider;
+    gifProviders: GifProvider[];
 }
 
 /**
  * Emoji, GIF and Stickers in one panel, as on Android: the web has no system keyboard to offer emoji.
  * Its tiles always load, whatever the media previews setting, because the user is choosing them.
- * The GIF tab only exists while the provider is available, so a build without one never shows it or calls it.
+ * The GIF tab only exists while there is a provider, so without one it is never shown and nothing is asked.
  */
 export function ExpressionPanel({
     room,
@@ -70,9 +70,9 @@ export function ExpressionPanel({
     addEmoji,
     onFinished,
     onCreateSticker,
-    gifProvider = bundledGifProvider(),
+    gifProviders,
 }: Props): JSX.Element {
-    const tabs = gifProvider.isAvailable ? TABS : TABS.filter((name) => name !== "gif");
+    const tabs = gifProviders.length > 0 ? TABS : TABS.filter((name) => name !== "gif");
     const [tab, setTab] = useState<ExpressionTab>(() => lastTab(tabs));
     const selectedTab = tabs.includes(tab) ? tab : "stickers";
 
@@ -87,7 +87,7 @@ export function ExpressionPanel({
             content = <EmojiPicker onChoose={addEmoji} onFinished={onFinished} />;
             break;
         case "gif":
-            content = <GifsTab target={target} onFinished={onFinished} provider={gifProvider} />;
+            content = <GifsTab target={target} onFinished={onFinished} providers={gifProviders} />;
             break;
         case "stickers":
             content = (

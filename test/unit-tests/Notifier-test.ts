@@ -317,6 +317,24 @@ describe("Notifier", () => {
             );
         });
 
+        it("should leave the extension out of the name of a GIF", () => {
+            const gif = mkEvent({
+                event: true,
+                type: EventType.RoomMessage,
+                user: "@user:example.com",
+                room: testRoom.roomId,
+                content: { msgtype: MsgType.Image, body: "Happy Birthday.gif", info: { mimetype: "image/gif" } },
+            });
+            Notifier.displayPopupNotification(gif, testRoom);
+            expect(MockPlatform.displayNotification).toHaveBeenCalledWith(
+                "@user:example.com (!room1:server)",
+                "Happy Birthday",
+                expect.any(String),
+                testRoom,
+                gif,
+            );
+        });
+
         it("should strip reply fallback", () => {
             const event = mkMessage({
                 msg: "Test",

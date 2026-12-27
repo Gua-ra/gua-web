@@ -9,8 +9,7 @@ import { isJsonObject, type JsonObject, stringField } from "./StickerImage";
 import { arrayField, withVersion } from "./stickerLibrary";
 
 export const GIF_LIBRARY_EVENT_TYPE = "global.gua.gifs";
-export const KLIPY = "klipy";
-const MAX_FAVOURITES = 50;
+const MAX_FAVOURITES_PER_PROVIDER = 50;
 
 export interface GifFavourite {
     id: string;
@@ -24,12 +23,22 @@ export function decodeGifFavourites(content: JsonObject): GifFavourite[] {
     });
 }
 
-export function favouriteGif(content: JsonObject, id: string, provider = KLIPY, limit = MAX_FAVOURITES): JsonObject {
+/** Puts the GIF first, keeping at most `limit` of its provider and everything of the others. */
+export function favouriteGif(
+    content: JsonObject,
+    id: string,
+    provider: string,
+    limit = MAX_FAVOURITES_PER_PROVIDER,
+): JsonObject {
     const others = arrayField(content, "favourites").filter((value) => !isFavourite(value, id, provider));
-    return withVersion({ ...content, favourites: [{ id, p: provider }, ...others].slice(0, limit) });
+    let count = 0;
+    const kept = [{ id, p: provider }, ...others].filter(
+        (value) => toFavourite(value)?.provider !== provider || ++count <= limit,
+    );
+    return withVersion({ ...content, favourites: kept });
 }
 
-export function unfavouriteGif(content: JsonObject, id: string, provider = KLIPY): JsonObject {
+export function unfavouriteGif(content: JsonObject, id: string, provider: string): JsonObject {
     if (!Array.isArray(content.favourites)) return withVersion(content);
     return withVersion({
         ...content,

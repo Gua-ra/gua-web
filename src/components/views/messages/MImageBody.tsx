@@ -35,6 +35,8 @@ import MediaProcessingError from "./shared/MediaProcessingError";
 import { DecryptError, DownloadError } from "../../../utils/DecryptFile";
 import { HiddenMediaPlaceholder } from "./HiddenMediaPlaceholder";
 import { useMediaVisible } from "../../../hooks/useMediaVisible";
+import { useRememberSeenGif } from "../../../gua/expressions/useRememberSeenGif";
+import { messageBodyText } from "../../../gua/expressions/animatedImage";
 
 enum Placeholder {
     NoImage,
@@ -67,6 +69,7 @@ interface IProps extends IBodyProps {
      * @param visible Should the event be visible.
      */
     setMediaVisible: (visible: boolean) => void;
+    bodyRef?: React.Ref<HTMLDivElement>;
 }
 
 /**
@@ -448,7 +451,7 @@ export class MImageBodyInner extends React.Component<IProps, IState> {
                             style={{ display: "none" }}
                             src={thumbUrl}
                             ref={this.image}
-                            alt={content.body}
+                            alt={messageBodyText(content)}
                             onError={this.onImageError}
                             onLoad={this.onImageLoad}
                         />
@@ -501,7 +504,7 @@ export class MImageBodyInner extends React.Component<IProps, IState> {
                     className="mx_MImageBody_thumbnail"
                     src={url}
                     ref={this.image}
-                    alt={content.body}
+                    alt={messageBodyText(content)}
                     onError={this.onImageError}
                     onLoad={this.onImageLoad}
                     onMouseEnter={this.onImageEnter}
@@ -676,7 +679,7 @@ export class MImageBodyInner extends React.Component<IProps, IState> {
         const fileBody = this.getFileBody();
 
         return (
-            <div className="mx_MImageBody">
+            <div className="mx_MImageBody" ref={this.props.bodyRef}>
                 {thumbnail}
                 {fileBody}
             </div>
@@ -687,7 +690,8 @@ export class MImageBodyInner extends React.Component<IProps, IState> {
 // Wrap MImageBody component so we can use a hook here.
 const MImageBody: React.FC<IBodyProps> = (props) => {
     const [mediaVisible, setVisible] = useMediaVisible(props.mxEvent);
-    return <MImageBodyInner mediaVisible={mediaVisible} setMediaVisible={setVisible} {...props} />;
+    const bodyRef = useRememberSeenGif(props.mxEvent);
+    return <MImageBodyInner mediaVisible={mediaVisible} setMediaVisible={setVisible} bodyRef={bodyRef} {...props} />;
 };
 
 export default MImageBody;

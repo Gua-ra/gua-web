@@ -31,6 +31,10 @@ declare module "matrix-js-sdk/src/types" {
          * @see https://github.com/matrix-org/matrix-spec-proposals/pull/4230
          */
         "org.matrix.msc4230.is_animated"?: boolean;
+        /**
+         * The stable name of the field above.
+         */
+        "is_animated"?: boolean;
     }
 
     export interface StateEvents {
